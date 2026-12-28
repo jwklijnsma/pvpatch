@@ -1,29 +1,31 @@
-# hvpatch
+# pvpatch
 
-> **Source:** this repository (`jwklijnsma/pvpatch`) is a copy of
+> **Source:** this repository (`jwklijnsma/pvpatch`) is based on
 > [prepaid-host/hvpatch](https://github.com/prepaid-host/hvpatch) by
 > Christopher Sakel and the hvpatch contributors, imported on 2026-12-28 at
 > commit [`c2e5342`](https://github.com/prepaid-host/hvpatch/commit/c2e534253b01d7e46261c44b8144f1abe0c9850c)
 > with its full commit history. License: GPL-2.0-only, unchanged.
-> The packages, keys and mirror named below are the original project's.
+> Renamed to pvpatch afterwards. The livepatch mirror and project keys named
+> below are still the original project's.
 
 **Kernel live patching for Proxmox VE hypervisors.** Apply kernel security
 fixes to running hosts without a reboot and without your VMs noticing, then
 reboot at your next maintenance window instead of tonight.
 
-*hvpatch was called pve-klp up to version 0.1.6. Installing hvpatch takes
-over an existing pve-klp node; see the [changelog](CHANGELOG.md).*
+*Installing pvpatch takes over an existing hvpatch or pve-klp node; see the
+[changelog](CHANGELOG.md).*
 
-[![CI](https://github.com/prepaid-host/hvpatch/actions/workflows/ci.yml/badge.svg)](https://github.com/prepaid-host/hvpatch/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/prepaid-host/hvpatch/badge)](https://scorecard.dev/viewer/?uri=github.com/prepaid-host/hvpatch)
+[![CI](https://github.com/jwklijnsma/pvpatch/actions/workflows/ci.yml/badge.svg)](https://github.com/jwklijnsma/pvpatch/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jwklijnsma/pvpatch/badge)](https://scorecard.dev/viewer/?uri=github.com/jwklijnsma/pvpatch)
 [![License: GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-blue.svg)](LICENSE)
 ![Status: early release](https://img.shields.io/badge/status-early%20release-orange.svg)
 ![Proxmox VE 9](https://img.shields.io/badge/Proxmox%20VE-9-E57000.svg)
-[![Release](https://img.shields.io/github/v/release/prepaid-host/hvpatch?include_prereleases&sort=semver)](https://github.com/prepaid-host/hvpatch/releases)
+[![Release](https://img.shields.io/github/v/release/jwklijnsma/pvpatch?include_prereleases&sort=semver)](https://github.com/jwklijnsma/pvpatch/releases)
 
-![hvpatch apply on a Proxmox VE node with running VMs](docs/assets/demo.gif)
+![pvpatch apply on a Proxmox VE node with running VMs](docs/assets/demo.gif)
 
-*Recorded on a test node with two loaded VMs (`contrib/demo/demo.sh`,
+*Recorded with hvpatch, before the rename, on a test node with two loaded VMs
+(`contrib/demo/demo.sh`,
 [asciicast](docs/assets/demo.cast)).*
 
 > **Early release.** Tested on real Proxmox VE 9.2 hosts:
@@ -38,14 +40,14 @@ over an existing pve-klp node; see the [changelog](CHANGELOG.md).*
 >   cluster with loaded guests, no lost guest packet during `apply`
 >   ([docs/kernel-7.0.md](docs/kernel-7.0.md)).
 >
-> Project builds for the current 7.0 and 7.3 kernels are published at
+> The hvpatch project's builds for the current 7.0 and 7.3 kernels are published at
 > <https://mirror.prepaid-host.io/hvpatch/>, built, tested and signed by
 > [an unattended pipeline](docs/pipeline.md): a new level goes to `canary`
 > first, to `early` after 3 days and to `stable` after 7 more; fixes that
 > already run in `stable` reach a new kernel's `stable` after one day. The
 > catalog is still small, so a kernel can have nothing to patch. Or build your own
 > with [docs/self-hosting.md](docs/self-hosting.md). Feedback and
-> [test reports](https://github.com/prepaid-host/hvpatch/issues/new?template=test_report.yml)
+> [test reports](https://github.com/jwklijnsma/pvpatch/issues/new?template=test_report.yml)
 > from non-production hosts are very welcome.
 
 ## Why
@@ -57,13 +59,13 @@ and the reboot the host stays vulnerable, and for a guest-to-host escape that
 is the risk that matters.
 
 As of November 2026, KernelCare does not list Proxmox VE 9 among its
-supported platforms, and Proxmox itself offers no livepatching. hvpatch
+supported platforms, and Proxmox itself offers no livepatching. pvpatch
 closes the gap with the kernel's own tooling, in the open, and without
 making you trust a third party.
 
 ## What you get
 
-- **One command to load, one to undo.** `hvpatch apply`, `hvpatch revert`.
+- **One command to load, one to undo.** `pvpatch apply`, `pvpatch revert`.
 - **Honest status.** For every CVE: fixed live, or "reboot required" and in
   which kernel it is fixed.
 - **Safe by default.** Signature, kernel build-id and module hash are checked
@@ -88,55 +90,49 @@ On a Proxmox VE 9 host with the default 7.0 kernel (experimental) or the
 opt-in 7.3 kernel:
 
 ```bash
-# 1. Install the agent from the project's APT repository
-curl -fsSL https://mirror.prepaid-host.io/hvpatch/apt/hvpatch-archive.asc \
-  -o /usr/share/keyrings/hvpatch-archive.asc
-echo "deb [signed-by=/usr/share/keyrings/hvpatch-archive.asc] https://mirror.prepaid-host.io/hvpatch/apt trixie main" \
-  > /etc/apt/sources.list.d/hvpatch.list
-apt update && apt install hvpatch
+# 1. Build and install the agent (Debian trixie, Rust 1.88+)
+git clone https://github.com/jwklijnsma/pvpatch && cd pvpatch
+make deb
+apt install ../pvpatch_*_amd64.deb
 
 # 2. Point it at a repository and its signing key, and check the host
 #    (project builds; or your own repository, see below). stable only gets
 #    levels that ran in canary and early first; canary is for a test node.
-hvpatch setup --repository https://mirror.prepaid-host.io/hvpatch \
+pvpatch setup --repository https://mirror.prepaid-host.io/hvpatch \
   --key https://mirror.prepaid-host.io/hvpatch/manifest.pub --ring stable
 
 # 3. Load the livepatch for the running kernel
-hvpatch apply
+pvpatch apply
 
 # 4. Optional: pick up new levels automatically
-hvpatch auto enable
+pvpatch auto enable
 ```
 
-The archive key's fingerprint is
-`DB87 53B1 CDC0 3612 4EC5  A30E EF9A 8D6C A8A5 D348` (`gpg --show-keys`, see
-[`project-keys/`](project-keys/)). The pipeline only adds a package after
-verifying the release's signed build provenance
-([docs/apt-repository.md](docs/apt-repository.md)). Without the repository:
-`hvpatch_amd64.deb` from the releases page.
+pvpatch has no APT repository of its own yet; to run one, see
+[docs/apt-repository.md](docs/apt-repository.md).
 
-Every release ships SHA256SUMS, a CycloneDX SBOM (`hvpatch.cdx.json`) and
+Every release ships SHA256SUMS, a CycloneDX SBOM (`pvpatch.cdx.json`) and
 signed build provenance, so you can check that a download was built by this
 repository's CI:
 
 ```bash
-gh attestation verify hvpatch_amd64.deb --repo prepaid-host/hvpatch
+gh attestation verify pvpatch_amd64.deb --repo jwklijnsma/pvpatch
 ```
 
-A static binary (`hvpatch-x86_64-linux-musl`) is attached to each release as
+A static binary (`pvpatch-x86_64-linux-musl`) is attached to each release as
 well, for hosts where you do not want the Debian package.
 
 With Secure Boot, enroll the module certificate once and confirm in
 MokManager on the next reboot (BMC or local console). For project builds:
 
 ```bash
-curl -fsSo /etc/hvpatch/module-cert.der https://mirror.prepaid-host.io/hvpatch/module-cert.der
-hvpatch mok enroll
+curl -fsSo /etc/pvpatch/module-cert.der https://mirror.prepaid-host.io/hvpatch/module-cert.der
+pvpatch mok enroll
 ```
 
 Project builds are published at <https://mirror.prepaid-host.io/hvpatch/>
 for the current kernels of the 7.0 and 7.3 series, signed with the keys in
-[`project-keys/`](project-keys/) (compare the key id with `hvpatch check`).
+[`project-keys/`](project-keys/) (compare the key id with `pvpatch check`).
 New levels start in `canary`; use `stable` on production hosts and
 `canary` on a test node that should see them first. Or build and sign your
 own with the pipeline in this repository: see
@@ -155,7 +151,7 @@ flowchart LR
   end
   SIG --> R[("static HTTPS<br/>repository")]
   subgraph node["Every PVE node"]
-    A["hvpatch apply"] --> V["verify signature,<br/>build-id, hash"]
+    A["pvpatch apply"] --> V["verify signature,<br/>build-id, hash"]
     V --> L["load, watch<br/>transition"]
     L --> P["post-checks:<br/>kernel log, taint,<br/>functions, hooks"]
   end
@@ -178,19 +174,19 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 | Command | What it does |
 | --- | --- |
-| `hvpatch setup` | Set repository, ring and trusted key, then run `check` |
-| `hvpatch check` | Kernel config, ftrace, Secure Boot and MOK, keys, repository, tracing conflicts |
-| `hvpatch status [--json]` | Active level, fixed CVEs, CVEs that still need a reboot |
-| `hvpatch apply [--level N]` | Fetch, verify and load the livepatch for the running kernel |
-| `hvpatch revert` | Disable and unload; hold until the next explicit `apply` |
-| `hvpatch auto enable\|disable` | Hourly timer for new levels (off by default) |
-| `hvpatch notify test` | Send a test notification with the current status |
-| `hvpatch mok enroll` | Enroll the module certificate for Secure Boot |
+| `pvpatch setup` | Set repository, ring and trusted key, then run `check` |
+| `pvpatch check` | Kernel config, ftrace, Secure Boot and MOK, keys, repository, tracing conflicts |
+| `pvpatch status [--json]` | Active level, fixed CVEs, CVEs that still need a reboot |
+| `pvpatch apply [--level N]` | Fetch, verify and load the livepatch for the running kernel |
+| `pvpatch revert` | Disable and unload; hold until the next explicit `apply` |
+| `pvpatch auto enable\|disable` | Hourly timer for new levels (off by default) |
+| `pvpatch notify test` | Send a test notification with the current status |
+| `pvpatch mok enroll` | Enroll the module certificate for Secure Boot |
 
 `status` with a fix that needs a reboot (example output):
 
 ```console
-$ hvpatch status
+$ pvpatch status
 kernel:        7.3.5-1-pve
 ring:          stable
 state:         active
@@ -227,20 +223,20 @@ nothing old is loaded.
 systemd shows these codes with LSB names (`status=3/NOTIMPLEMENTED` for a
 rejected manifest); only the meanings above apply.
 
-Metrics: `/var/lib/prometheus/node-exporter/hvpatch.prom`
-(`hvpatch_active_level`, `hvpatch_reboot_required`, `hvpatch_failed`, ...),
+Metrics: `/var/lib/prometheus/node-exporter/pvpatch.prom`
+(`pvpatch_active_level`, `pvpatch_reboot_required`, `pvpatch_failed`, ...),
 written whenever that directory exists (it does once the node_exporter
 textfile collector is set up). Set `textfile_dir` to change or `""` to turn
 it off.
 </details>
 
-Notifications: with `notify = true` in `/etc/hvpatch/hvpatch.toml`, `apply`
+Notifications: with `notify = true` in `/etc/pvpatch/pvpatch.toml`, `apply`
 (also from the timer), the boot reload and `revert` mail a summary to root
 whenever the status changed since the last one: a new level and the CVEs it
 fixes, a failed or quarantined level, a CVE that needs a reboot, a newer
 kernel waiting for a reboot, an expired manifest. Proxmox VE turns mail for
 root into a `system-mail` notification and routes it to the targets under
-Datacenter → Notifications. `hvpatch notify test` sends one right away.
+Datacenter → Notifications. `pvpatch notify test` sends one right away.
 
 ## Limits
 
@@ -284,7 +280,7 @@ kernel. Test on non-production hosts first.
 **Why not just KernelCare?**
 As of November 2026, KernelCare does not list Proxmox VE 9 as supported.
 Check [TuxCare's FAQ](https://support.tuxcare.com/hc/en-us/sections/4408313341724-FAQ)
-for the current state. hvpatch is free, open source, and you sign the
+for the current state. pvpatch is free, open source, and you sign the
 patches with your own keys.
 
 **Whom do I trust?**
@@ -304,7 +300,7 @@ Every livepatch also sets `K`, and klp-build modules set `O`.
 
 **Does it affect tracing tools?**
 kretprobes on a patched function conflict with livepatches, and kprobes in a
-replaced function stop firing. `hvpatch check` warns about active kprobes.
+replaced function stop firing. `pvpatch check` warns about active kprobes.
 
 **Is this an official Proxmox project?**
 No. It is an independent project and not affiliated with Proxmox Server
@@ -328,8 +324,8 @@ Solutions GmbH.
 
 | Path | Content |
 | --- | --- |
-| `crates/hvpatch` | node agent (Rust, single binary) |
-| `crates/hvpatch-tool` | build tool: catalog, Gate A, manifests, signing |
+| `crates/pvpatch` | node agent (Rust, single binary) |
+| `crates/pvpatch-tool` | build tool: catalog, Gate A, manifests, signing |
 | `crates/klp-core` | shared manifest, signature, policy and ELF code |
 | `catalog/` | reviewed CVE entries and patches |
 | `builder/` | build container and pipeline scripts |
@@ -341,8 +337,8 @@ Build: `make test`, `make static` (static musl binary), `make deb`. Rust 1.88+.
 
 Catalog entries, test reports and code are welcome:
 
-- Questions and ideas: [GitHub Discussions](https://github.com/prepaid-host/hvpatch/discussions)
-- Bugs and CVE requests: [issues](https://github.com/prepaid-host/hvpatch/issues/new/choose)
+- Questions and ideas: [GitHub Discussions](https://github.com/jwklijnsma/pvpatch/discussions)
+- Bugs and CVE requests: [issues](https://github.com/jwklijnsma/pvpatch/issues/new/choose)
 - How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md)
 - Vulnerabilities: privately, see [SECURITY.md](SECURITY.md)
 
@@ -351,6 +347,6 @@ Catalog entries, test reports and code are welcome:
 GPL-2.0-only, see [LICENSE](LICENSE). Livepatch modules and catalog patches
 are derived from the Linux kernel and are GPL-2.0 as well.
 
-Proxmox® is a registered trademark of Proxmox Server Solutions GmbH. hvpatch
+Proxmox® is a registered trademark of Proxmox Server Solutions GmbH. pvpatch
 is an independent project and is not affiliated with or endorsed by Proxmox
 Server Solutions GmbH.

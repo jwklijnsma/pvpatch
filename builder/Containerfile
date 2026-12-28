@@ -1,4 +1,4 @@
-# Build environment for hvpatch livepatch modules.
+# Build environment for pvpatch livepatch modules.
 #
 # The toolchain must match the shipped kernel exactly: build.sh copies the
 # shipped /boot/config-<kver> into the tree, runs `make olddefconfig` and
@@ -6,7 +6,7 @@
 # AS/LD/PAHOLE/RUSTC/RUSTC_LLVM versions, so every tool below is pinned by
 # that check. See docs/toolchains.md for the values per kernel release.
 #
-# Build context is this directory, with a hvpatch-tool binary next to this
+# Build context is this directory, with a pvpatch-tool binary next to this
 # file (`make builder-image` does both). Values below are for 7.3.5-1-pve.
 
 ARG BASE=docker.io/library/debian:trixie-20261104@sha256:bfc36aecdece0387418759dba474aa856c026ca8087da3606b41b90ab0509c99
@@ -65,7 +65,7 @@ RUN cd /tmp && apt-get update && apt-get download "$KBUILD_PKG" \
  && install -m 0755 /tmp/kbuild/usr/lib/"$KBUILD_PKG"/scripts/sign-file /usr/local/bin/kernel-sign-file \
  && rm -rf /tmp/kbuild ./*.deb /var/lib/apt/lists/*
 
-COPY hvpatch-tool /usr/local/bin/hvpatch-tool
-COPY *.sh *.py kernels.lock Containerfile /opt/hvpatch/builder/
-COPY kernel-7.0 /opt/hvpatch/builder/kernel-7.0
+COPY pvpatch-tool /usr/local/bin/pvpatch-tool
+COPY *.sh *.py kernels.lock Containerfile /opt/pvpatch/builder/
+COPY kernel-7.0 /opt/pvpatch/builder/kernel-7.0
 WORKDIR /work

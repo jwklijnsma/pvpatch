@@ -10,7 +10,7 @@ use crate::manifest::Manifest;
 /// How the agent got here.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
-    /// `hvpatch apply` or the auto timer: fresh manifest from the repo.
+    /// `pvpatch apply` or the auto timer: fresh manifest from the repo.
     Fetch,
     /// Boot unit: reload the module that was active before the reboot,
     /// from the local cache, into the same kernel.
@@ -143,7 +143,7 @@ pub fn decide(m: &Manifest, node: &NodeFacts, ctx: &Context, mode: Mode) -> Deci
         }
     }
     if ctx.held && !ctx.explicit && mode != Mode::Restore {
-        return Decision::Skip("livepatching is on hold after `hvpatch revert`; run `hvpatch apply` to resume".into());
+        return Decision::Skip("livepatching is on hold after `pvpatch revert`; run `pvpatch apply` to resume".into());
     }
     let days_left = m.expires.duration_since(node.now).as_secs() / 86_400;
     if (0..7).contains(&days_left) {

@@ -94,7 +94,7 @@ if result in ("passed", "none") and own and len(missing) == len(own):
     e, r = next(iter(missing.items()))
     desc = f"{e} not built: {r}" if len(own) == 1 else f"none of the {len(own)} entries built ({e}: {r})"
     desc = " ".join(desc.split())
-json.dump({"state": state, "context": f"hvpatch/test-build {kver}", "description": desc[:140]},
+json.dump({"state": state, "context": f"pvpatch/test-build {kver}", "description": desc[:140]},
           open(os.path.join(tmp, "status.json"), "w"))
 body = None
 # Inline code on one line: the reason is text from the build container.

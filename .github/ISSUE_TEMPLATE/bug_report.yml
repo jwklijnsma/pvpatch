@@ -14,11 +14,11 @@ body:
   - type: textarea
     id: status
     attributes:
-      label: Output of `hvpatch status --json` and `hvpatch check`
+      label: Output of `pvpatch status --json` and `pvpatch check`
       render: json
   - type: input
     id: kernel
     attributes:
-      label: Kernel (`uname -r`) and hvpatch version
+      label: Kernel (`uname -r`) and pvpatch version
     validations:
       required: true

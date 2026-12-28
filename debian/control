@@ -1,20 +1,21 @@
-Source: hvpatch
+Source: pvpatch
 Section: admin
 Priority: optional
-Maintainer: Christopher Sakel <christopher.sakel@icloud.com>
+Maintainer: jwklijnsma <29253896+jwklijnsma@users.noreply.github.com>
+XSBC-Original-Maintainer: Christopher Sakel <christopher.sakel@icloud.com>
 Build-Depends: debhelper-compat (= 13), cargo (>= 1.88), rustc (>= 1.88)
 Standards-Version: 4.7.0
-Homepage: https://github.com/prepaid-host/hvpatch
-Vcs-Git: https://github.com/prepaid-host/hvpatch.git
-Vcs-Browser: https://github.com/prepaid-host/hvpatch
+Homepage: https://github.com/jwklijnsma/pvpatch
+Vcs-Git: https://github.com/jwklijnsma/pvpatch.git
+Vcs-Browser: https://github.com/jwklijnsma/pvpatch
 Rules-Requires-Root: no
 
-Package: hvpatch
+Package: pvpatch
 Architecture: amd64
 Depends: ${misc:Depends}, ${shlibs:Depends}
 Recommends: mokutil
-Conflicts: pve-klp
-Replaces: pve-klp
+Conflicts: hvpatch, pve-klp
+Replaces: hvpatch, pve-klp
 Description: kernel livepatch agent for Proxmox VE hypervisors
  Fetches the signed livepatch manifest for exactly the running Proxmox VE
  kernel, verifies signature, kernel release, build-id and module hash, loads
@@ -25,5 +26,6 @@ Description: kernel livepatch agent for Proxmox VE hypervisors
  A livepatch bridges the time until the next maintenance window. It does not
  replace installing the kernel update and rebooting.
  .
- This package replaces pve-klp, the project's former name, and takes over its
+ pvpatch is based on hvpatch (https://github.com/prepaid-host/hvpatch). This
+ package replaces hvpatch and pve-klp, its former name, and takes over their
  configuration, keys and state.

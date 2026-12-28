@@ -112,7 +112,7 @@ REPROS="$REPROS"
 CYCLES=$CYCLES
 EOF
 cat >> "$TMP/init" <<'EOF'
-say() { echo "HVPATCH:$*"; }
+say() { echo "PVPATCH:$*"; }
 fail() { say "FAIL:$*"; dmesg | tail -n 60; poweroff -f; sleep 10; }
 wait_transition() {
   i=0
@@ -258,19 +258,19 @@ timeout 1800 qemu-system-x86_64 -machine q35,accel="$ACCEL" -cpu "$CPU" -m 2048 
   -nographic -no-reboot -kernel "$SHIPPED/vmlinuz" -initrd "$TMP/initrd.gz" \
   -append "console=ttyS0 rdinit=/init panic=-1 loglevel=4" > "$LOG" 2>&1 || true
 # Drop CRs and terminal control sequences (the firmware and the 7.0 kernel
-# clear the console, which lands in front of the first HVPATCH: line), and
-# start every HVPATCH: marker on its own line (under TCG, SeaBIOS leaves
+# clear the console, which lands in front of the first PVPATCH: line), and
+# start every PVPATCH: marker on its own line (under TCG, SeaBIOS leaves
 # "Booting from ROM.." without a newline in front of it).
-tr -d '\r' < "$LOG" | sed -E -e 's/\x1b(\[[0-9;?]*[A-Za-z]|[@-Z\\^_`a-z])//g' -e 's/(.)HVPATCH:/\1\nHVPATCH:/g' > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
-grep '^HVPATCH:STEP:' "$LOG" | sed 's/^HVPATCH:STEP:/  /' >&2 || true
-if ! grep -q '^HVPATCH:OK$' "$LOG"; then
-  grep '^HVPATCH:FAIL:' "$LOG" >&2 || true
+tr -d '\r' < "$LOG" | sed -E -e 's/\x1b(\[[0-9;?]*[A-Za-z]|[@-Z\\^_`a-z])//g' -e 's/(.)PVPATCH:/\1\nPVPATCH:/g' > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+grep '^PVPATCH:STEP:' "$LOG" | sed 's/^PVPATCH:STEP:/  /' >&2 || true
+if ! grep -q '^PVPATCH:OK$' "$LOG"; then
+  grep '^PVPATCH:FAIL:' "$LOG" >&2 || true
   die "QEMU stage failed, see $LOG"
 fi
 
 # The booted kernel is the one the manifest is bound to.
-grep -q '^HVPATCH:NOTES:' "$LOG" || die "no HVPATCH:NOTES line in $LOG"
-BOOT_ID=$(grep '^HVPATCH:NOTES:' "$LOG" | cut -d: -f3 | python3 -I -c '
+grep -q '^PVPATCH:NOTES:' "$LOG" || die "no PVPATCH:NOTES line in $LOG"
+BOOT_ID=$(grep '^PVPATCH:NOTES:' "$LOG" | cut -d: -f3 | python3 -I -c '
 import sys, struct
 b = bytes.fromhex(sys.stdin.read().strip()); o = 0
 while o + 12 <= len(b):
@@ -281,20 +281,20 @@ while o + 12 <= len(b):
 ')
 [ "$BOOT_ID" = "$(cat "$SHIPPED/build-id")" ] || die "booted kernel build-id $BOOT_ID != shipped $(cat "$SHIPPED/build-id")"
 
-grep -qx 'HVPATCH:REPLACE:1' "$LOG" || die "the module is not an atomic-replace livepatch (replace != 1)"
+grep -qx 'PVPATCH:REPLACE:1' "$LOG" || die "the module is not an atomic-replace livepatch (replace != 1)"
 for o in $TARGETS; do
-  grep -qx "HVPATCH:PATCHED:$o:1" "$LOG" || die "object $o was not patched (module loaded after the livepatch)"
+  grep -qx "PVPATCH:PATCHED:$o:1" "$LOG" || die "object $o was not patched (module loaded after the livepatch)"
 done
 
 # The functions in sysfs are exactly those objtool reported.
-grep '^HVPATCH:FUNC:' "$LOG" | cut -d: -f3- | sed 's/,[0-9]*$//' | sort -u > "$OUT/qemu-functions.txt"
+grep '^PVPATCH:FUNC:' "$LOG" | cut -d: -f3- | sed 's/,[0-9]*$//' | sort -u > "$OUT/qemu-functions.txt"
 sed 's/,[0-9]*$//' "$OUT/functions.txt" | sort -u | diff -u - "$OUT/qemu-functions.txt" >&2 \
   || die "patched functions in sysfs differ from functions.txt"
 
 # Reproducers: exit 1 = vulnerable, 0 = fixed, 2 = cannot run here.
 REPRO_RESULT=""
 for id in $REPROS; do
-  rc() { grep "^HVPATCH:REPRO:$id:$1:" "$LOG" | cut -d: -f5; }
+  rc() { grep "^PVPATCH:REPRO:$id:$1:" "$LOG" | cut -d: -f5; }
   before=$(rc unpatched); after=$(rc patched); reverted=$(rc reverted); again=$(rc patched_again)
   if [ "$before" != 1 ]; then
     log "WARNING: reproducer $id did not show the bug before patching (exit $before): inconclusive here"
@@ -318,7 +318,7 @@ done
   echo "cycles=$CYCLES"
   echo "objects=${TARGETS}"
   echo "reproducers=${REPRO_RESULT# }"
-  grep '^HVPATCH:TAINT:' "$LOG" | cut -d: -f3- | sed 's/^/taint=/'
+  grep '^PVPATCH:TAINT:' "$LOG" | cut -d: -f3- | sed 's/^/taint=/'
   echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$OUT/qemu.ok"
 log "QEMU stage passed: $OUT/qemu.ok"

@@ -55,13 +55,13 @@ a reviewed function the module does not patch, stops the build.
 ## Patch order
 
 The patches of all entries a kernel needs go into one cumulative module,
-applied in catalog order (sorted by CVE id). `hvpatch-tool resolve --tree`
+applied in catalog order (sorted by CVE id). `pvpatch-tool resolve --tree`
 checks each patch on its own and then all of them one after another; it only
 reads the tree, so read-only trees work. A patch that does not apply to a
 kernel is a kernel mismatch (add a backport, or `--allow-conflicts` to report
 it as "not covered"). The pipeline's builds use `--allow-conflicts`: the
 entry is shipped as not covered ("backport needed") for that kernel and the
-build log names it, while the other fixes go out; `HVPATCH_STRICT_RESOLVE=1`
+build log names it, while the other fixes go out; `PVPATCH_STRICT_RESOLVE=1`
 fails the build instead. Two catalog patches that conflict with each other are
 a catalog defect and always fail, with or without `--allow-conflicts`:
 rebase the later patch onto the earlier one.
@@ -70,14 +70,14 @@ rebase the later patch onto the earlier one.
 
 - Every entry arrives by pull request and names the upstream commit.
 - CI compares the patch with upstream via `git patch-id`
-  (`hvpatch-tool lint --upstream <linux.git>`); deviations need a `reason`.
+  (`pvpatch-tool lint --upstream <linux.git>`); deviations need a `reason`.
 - Two approvals are the goal. While the project has a single maintainer,
   one review is required (and `lint` enforces one); entries name their
   reviewer in `reviewed_by`. This goes back to two as soon as a second
   maintainer joins.
 - Draft entries carry `reviewed_by: ["pending-review"]`. `lint` rejects the
   placeholder, so such an entry cannot be merged or built on main; test
-  builds of a draft branch set `HVPATCH_ALLOW_PENDING_REVIEW=1`.
+  builds of a draft branch set `PVPATCH_ALLOW_PENDING_REVIEW=1`.
 - Signed commits, protected main branch.
 - A backport for a specific kernel is a separate patch with its own review.
 - v1 entries use no callbacks and no shadow variables. That keeps replacing a

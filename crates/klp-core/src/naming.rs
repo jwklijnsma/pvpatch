@@ -1,7 +1,8 @@
 //! Module naming and version comparison.
 
 /// Prefix of every module this project builds. The agent only ever touches
-/// livepatches with this prefix (or a legacy one).
+/// livepatches with this prefix (or a legacy one). Kept from hvpatch, the
+/// project this one is based on: its published modules use the same prefix.
 pub const MODULE_PREFIX: &str = "klp_hvp_";
 
 /// Prefixes of modules built before the project was renamed from pve-klp.

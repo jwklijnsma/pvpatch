@@ -1,0 +1,82 @@
+# Prometheus alerting rules for pvpatch (node_exporter textfile collector).
+#
+# The agent writes /var/lib/prometheus/node-exporter/pvpatch.prom when an
+# apply, boot, revert or status run finishes, not while a transition is
+# running. On canary nodes, refresh it every few minutes so the values are
+# current, e.g. with a systemd timer or cron job running:
+#
+#   pvpatch status >/dev/null
+#
+# Thresholds are examples; adjust them to your setup.
+groups:
+  - name: pvpatch
+    rules:
+      # The last operation failed. The agent has backed out: the node runs
+      # the previous level (or none). Look at `pvpatch status` ("last
+      # error") and the journal of pvpatch-auto.service.
+      - alert: PvpatchApplyFailed
+        expr: pvpatch_failed == 1
+        labels:
+          severity: warning
+        annotations:
+          summary: "pvpatch: last livepatch operation failed on {{ $labels.instance }}"
+          description: "The node backed out to the previous level. Run `pvpatch status` and check the journal."
+
+      # A transition normally finishes within seconds, and the agent reverses
+      # one that does not finish within transition_timeout (default 120 s).
+      # A transition still running in the written state means the reversal
+      # stalled as well: the agent has stopped and waits for an operator.
+      # Never write the force file; find the blocked task instead.
+      - alert: PvpatchTransitionStuck
+        expr: pvpatch_transition_in_progress == 1
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "pvpatch: livepatch transition not finishing on {{ $labels.instance }}"
+          description: "Run `pvpatch status`; tasks that block the transition show a /proc/<pid>/patch_state different from the target state. Do not force."
+
+      # An operation was interrupted (killed agent, crash, reboot during
+      # apply): the stored state says fetched/verified/loading. The level
+      # is quarantined automatically on the next run.
+      - alert: PvpatchOperationInterrupted
+        expr: pvpatch_info{state=~"fetched|verified|loading"} == 1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "pvpatch: an operation did not complete on {{ $labels.instance }}"
+
+      # A level failed or crashed a host once and is not loaded again
+      # automatically (only by an explicit `pvpatch apply`).
+      - alert: PvpatchLevelQuarantined
+        expr: pvpatch_quarantined > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "pvpatch: {{ $value }} quarantined level(s) on {{ $labels.instance }}"
+
+      # No fresh data: the timer or the status refresh does not run.
+      - alert: PvpatchMetricsStale
+        expr: time() - node_textfile_mtime_seconds{file=~".*pvpatch.prom"} > 7200
+        labels:
+          severity: warning
+        annotations:
+          summary: "pvpatch: metrics on {{ $labels.instance }} not updated for over 2 hours"
+
+      # Nobody publishes updates for this kernel in time: plan the reboot.
+      - alert: PvpatchManifestExpiresSoon
+        expr: pvpatch_manifest_expiry_timestamp_seconds - time() < 3 * 86400
+        labels:
+          severity: warning
+        annotations:
+          summary: "pvpatch: manifest on {{ $labels.instance }} expires within 3 days"
+
+      # Informational: known CVEs need a reboot into a newer kernel.
+      - alert: PvpatchRebootRequired
+        expr: pvpatch_reboot_required == 1
+        for: 1h
+        labels:
+          severity: info
+        annotations:
+          summary: "pvpatch: {{ $labels.instance }} needs a reboot for fixes that cannot be livepatched"

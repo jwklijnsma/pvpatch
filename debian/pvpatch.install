@@ -1,0 +1,6 @@
+target/release/pvpatch usr/sbin
+packaging/systemd/pvpatch-boot.service usr/lib/systemd/system
+packaging/systemd/pvpatch-auto.service usr/lib/systemd/system
+packaging/systemd/pvpatch-auto.timer usr/lib/systemd/system
+etc/pvpatch.toml usr/share/pvpatch
+target/completions/pvpatch usr/share/bash-completion/completions

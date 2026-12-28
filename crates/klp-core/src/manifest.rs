@@ -229,7 +229,7 @@ fn is_plain_ko_name(s: &str) -> bool {
 mod tests {
     use super::*;
 
-    /// A manifest as hvpatch 0.3.0 (chrono) wrote it reads to the same
+    /// A manifest as pvpatch 0.3.0 (chrono) wrote it reads to the same
     /// instants and is written back byte for byte.
     #[test]
     fn reads_a_manifest_written_by_0_3_0() {

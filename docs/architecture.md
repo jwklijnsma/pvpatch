@@ -5,9 +5,9 @@
 | Component | Runs on | Does |
 | --- | --- | --- |
 | `catalog/` | Git | Reviewed CVE entries: upstream commit, class, patch, functions |
-| `builder/` + `hvpatch-tool` | Build host (container) | Source, config/toolchain gate, `klp-build`, Gate A, signing, manifest |
+| `builder/` + `pvpatch-tool` | Build host (container) | Source, config/toolchain gate, `klp-build`, Gate A, signing, manifest |
 | Static repository | Any HTTPS server or object store | Serves modules and signed manifests |
-| `hvpatch` | Every PVE node | Verifies and loads, watches the transition, reports |
+| `pvpatch` | Every PVE node | Verifies and loads, watches the transition, reports |
 
 Building, checking and signing happen only on the build side. Nothing is
 ever compiled on a hypervisor.
@@ -28,13 +28,13 @@ For each supported kernel release (`builder/run.sh <kver> <level>`):
 3. **Config and toolchain gate:** the shipped config is copied into the
    tree, `make olddefconfig` must not change it (this pins gcc, binutils,
    pahole, rustc/LLVM), and `make kernelrelease` must equal `<kver>`.
-4. **Catalog** (`hvpatch-tool resolve`): each patch is test-applied
+4. **Catalog** (`pvpatch-tool resolve`): each patch is test-applied
    (applies, already contained, or a hard error), then all of them one
    after another in catalog order on a throwaway index. "Already
    contained" must agree with the entry's `fixed_in_pve`.
 5. **Build:** `klp-build`, reusing the original build when its stamp
    (config, toolchain, tree, build identity) matches.
-6. **Gate A** (`hvpatch-tool gate-a`) against the shipped artifacts:
+6. **Gate A** (`pvpatch-tool gate-a`) against the shipped artifacts:
    modinfo, modversion CRCs, every livepatch relocation symbol and patched
    function in the shipped System.map or module (a missing shipped module is
    an error), the changed functions equal the reviewed catalog lists, and
@@ -150,7 +150,7 @@ itself.
   explicit `apply` retries it. A run interrupted after a completed
   transition is recognised and recorded as active.
 - **Cluster.** In a Proxmox VE cluster, a lock directory in pmxcfs
-  (`/etc/pve/priv/lock/hvpatch-load`) lets one node load at a time, even if
+  (`/etc/pve/priv/lock/pvpatch-load`) lets one node load at a time, even if
   timers fire together. Without quorum nothing is loaded.
 - **Timer policy.** `delay_hours` (delayed channel) and `pin_level` only
   hold back the timer; an operator's `apply` is not affected.
@@ -165,7 +165,7 @@ itself.
   system is not a supported interface. A failed notification is logged and
   retried on the next run, and never affects a livepatch.
 - **Hooks** run like run-parts, with a timeout, only if owned by root and
-  not writable by others, with `HVPATCH_MODE` = apply, boot or restore.
+  not writable by others, with `PVPATCH_MODE` = apply, boot or restore.
 - **One owner.** Atomic replace disables all other livepatches. A foreign
   livepatch blocks `apply` unless `--replace-foreign` is given.
 - **Forced leftovers.** A livepatch module that is loaded, referenced and
@@ -179,19 +179,19 @@ itself.
 
 | Path | Content |
 | --- | --- |
-| `/etc/hvpatch/hvpatch.toml` | configuration; created on first install, never touched by upgrades |
-| `/etc/hvpatch/trusted.d/*.pub` | trusted manifest keys |
-| `/etc/hvpatch/hooks.d/*` | post-transition hooks |
-| `/var/lib/hvpatch/state.json` | per kernel: highest accepted, desired level, hold, phase, last error |
-| `/var/lib/hvpatch/cache/<kver>/<level>/` | module, manifest and signature for boot and restore (three levels kept) |
-| `/var/lib/hvpatch/revoked.json` (+ `.minisig`) | last accepted revocation list |
-| `/var/lib/hvpatch/notified.json` | the status the last notification described (`notify = true`) |
-| `/run/hvpatch/effective_version`, `fixed_cves` | effective kernel version and CVEs fixed live, for scanners |
-| `/var/lib/prometheus/node-exporter/hvpatch.prom` | metrics |
+| `/etc/pvpatch/pvpatch.toml` | configuration; created on first install, never touched by upgrades |
+| `/etc/pvpatch/trusted.d/*.pub` | trusted manifest keys |
+| `/etc/pvpatch/hooks.d/*` | post-transition hooks |
+| `/var/lib/pvpatch/state.json` | per kernel: highest accepted, desired level, hold, phase, last error |
+| `/var/lib/pvpatch/cache/<kver>/<level>/` | module, manifest and signature for boot and restore (three levels kept) |
+| `/var/lib/pvpatch/revoked.json` (+ `.minisig`) | last accepted revocation list |
+| `/var/lib/pvpatch/notified.json` | the status the last notification described (`notify = true`) |
+| `/run/pvpatch/effective_version`, `fixed_cves` | effective kernel version and CVEs fixed live, for scanners |
+| `/var/lib/prometheus/node-exporter/pvpatch.prom` | metrics |
 
 ## Units
 
-- `hvpatch-boot.service`: `hvpatch boot` before `pve-guests.service`.
+- `pvpatch-boot.service`: `pvpatch boot` before `pve-guests.service`.
   It reloads the cached level for the running kernel, without network.
-- `hvpatch-auto.timer`: `hvpatch apply --timer` hourly. It is off by default;
-  turn it on with `hvpatch auto enable`.
+- `pvpatch-auto.timer`: `pvpatch apply --timer` hourly. It is off by default;
+  turn it on with `pvpatch auto enable`.

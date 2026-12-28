@@ -2,7 +2,7 @@
 
 `builder/run.sh` builds one kernel on one host with Docker or Podman. For
 a repository that follows Proxmox's kernel releases on its own, the same
-stages run as a Kubernetes CronJob. The project builds at
+stages run as a Kubernetes CronJob. The hvpatch project builds at
 <https://mirror.prepaid-host.io/hvpatch/> are made this way.
 
 ## What it does
@@ -74,7 +74,7 @@ also runs `builder/rings.sh`:
   mount it). An older manifest put back on the server is neither renewed
   nor promoted, and an expired one never comes back.
 - after `rings.sh` has verified everything, `index.html` at the repository
-  root is rewritten with `hvpatch-tool status-page`: what each ring serves
+  root is rewritten with `pvpatch-tool status-page`: what each ring serves
   per kernel, the CVEs fixed live, what needs a reboot, revoked levels
   (`STATUS_PAGE=0` turns it off; `STATUS_TITLE`, `STATUS_PROJECT_URL`).
 
@@ -98,7 +98,7 @@ comes first. The stages differ in three places:
   real;
 - publish uploads nothing and does no ring maintenance. It records the
   result in `state/pr` (a new push gets new builds) and reports it
-  (`builder/github-report.sh`): a commit status `hvpatch/test-build <kernel>`
+  (`builder/github-report.sh`): a commit status `pvpatch/test-build <kernel>`
   and, unless nothing in the catalog applies to the kernel, a comment with
   Gate A, the patched functions and the QEMU result, or the end of the log
   of the failed stage. When the build is green but does not contain the
@@ -137,7 +137,7 @@ the catalog in one issue, and opens a draft pull request for the urgent
 ones:
 
 - it scans each served kernel (`SERIES`, `NEWEST`, as the pipeline) with
-  `hvpatch-tool cve-scan` against main's catalog, with the kernel CNA's
+  `pvpatch-tool cve-scan` against main's catalog, with the kernel CNA's
   `vulns.git`, CISA KEV and FIRST EPSS;
 - 7.0 kernels need the commit list of their kernel tree (the Ubuntu base
   backports fixes). Main builds write it fresh each time, publish keeps it in
@@ -213,7 +213,7 @@ cannot use GitHub's "Approve". Instead a reviewer sets the label
 `approved` on a `cve/<id>` pull request. Each watcher run
 (`builder/pr-approve.py`) checks that an approver set it last, that the
 entry is `livepatchable` with functions and still pending review, and that
-every `hvpatch/test-build` status of the head passed, at least one with
+every `pvpatch/test-build` status of the head passed, at least one with
 the entry in the build; it then replaces the placeholder with the
 approver's login. A later run merges once the label is still there and CI
 passed on that commit. Removing the label stops it.
@@ -271,13 +271,13 @@ not mount.
 
 ## Running it
 
-You need: the builder image (`ghcr.io/prepaid-host/hvpatch-builder`, built by
+You need: the builder image (`ghcr.io/jwklijnsma/pvpatch-builder`, built by
 `.github/workflows/builder-image.yml`, pin it by digest), a volume for the
 build cache (about 55 GB per kernel tree; `KEEP_TREES` limits it, default
 the number of served kernels, at least 3: 4 with the default `SERIES` and
 `NEWEST`), the two keys and an SSH key for the repository host, which should accept it only
 for `rrsync` on the repository directory.
 
-The manifests of the project's own setup (Fleet, RKE2, Ceph) are in the
+The manifests of the hvpatch project's own setup (Fleet, RKE2, Ceph) are in the
 `k8s-ph-1` repository of Prepaid-Host (`apps/hvpatch-builder`,
 `apps/mirror`); this repository does not depend on them.

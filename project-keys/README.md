@@ -1,6 +1,6 @@
 # Project keys
 
-Public keys of the project builds at <https://mirror.prepaid-host.io/hvpatch/>.
+Public keys of the project builds that hvpatch, the original project, publishes at <https://mirror.prepaid-host.io/hvpatch/>.
 
 | File | What | Fingerprint |
 | --- | --- | --- |

@@ -18,10 +18,10 @@ KVER=${1:?kver}; LEVEL=${2:?level}; WORK=${3:?workdir}
 CATALOG=${CATALOG:-$PWD/catalog}
 JOBS=${JOBS:-$(nproc)}
 HERE=$(cd "$(dirname "$0")" && pwd)
-require hvpatch-tool make git gawk python3 tar xz
+require pvpatch-tool make git gawk python3 tar xz
 mkdir -p "$WORK"
 SHIPPED="$WORK/shipped"; TREE="$WORK/src"; OUT="$WORK/out"
-NAME=$(hvpatch-tool module-name --kernel "$KVER" --level "$LEVEL")
+NAME=$(pvpatch-tool module-name --kernel "$KVER" --level "$LEVEL")
 
 # The shipped config already carries the release suffix
 # (CONFIG_LOCALVERSION="-1-pve"). An unset LOCALVERSION makes
@@ -30,7 +30,7 @@ export LOCALVERSION=
 # linux_banner contains user@host of the build. In a container the host is
 # random per run, which makes the reused original build differ from the
 # patched one ("changed data: linux_banner"). Fix both.
-export KBUILD_BUILD_USER=hvpatch KBUILD_BUILD_HOST=hvpatch-builder
+export KBUILD_BUILD_USER=pvpatch KBUILD_BUILD_HOST=pvpatch-builder
 # Upstream klp-build defines it; the 7.0 (Ubuntu) one uses it undefined.
 export OBJTOOL="$TREE/tools/objtool/objtool"
 
@@ -51,24 +51,24 @@ find "$OUT" -mindepth 1 -delete
 log "config and toolchain gate"
 cp "$SHIPPED/config" "$TREE/.config"
 make -C "$TREE" -s olddefconfig
-hvpatch-tool config-check --built "$TREE/.config" --shipped "$SHIPPED/config" | tee "$OUT/config-check.txt"
+pvpatch-tool config-check --built "$TREE/.config" --shipped "$SHIPPED/config" | tee "$OUT/config-check.txt"
 REL=$(make -C "$TREE" -s kernelrelease)
 [ "$REL" = "$KVER" ] || die "tree builds $REL, expected $KVER"
 
 log "resolving catalog"
-# Test builds of draft branches set HVPATCH_ALLOW_PENDING_REVIEW=1; the
+# Test builds of draft branches set PVPATCH_ALLOW_PENDING_REVIEW=1; the
 # pipeline on main does not, so an unreviewed entry never ships.
 LINT_ARGS=()
-[ "${HVPATCH_ALLOW_PENDING_REVIEW:-0}" = 1 ] && LINT_ARGS+=(--allow-pending-review)
-hvpatch-tool lint --catalog "$CATALOG" "${LINT_ARGS[@]}"
+[ "${PVPATCH_ALLOW_PENDING_REVIEW:-0}" = 1 ] && LINT_ARGS+=(--allow-pending-review)
+pvpatch-tool lint --catalog "$CATALOG" "${LINT_ARGS[@]}"
 # A patch that does not apply to this kernel (neither forward nor in
 # reverse) needs a backport. It goes into the manifest as not covered, with
 # that reason, instead of failing the whole level: one entry must not hold
-# back every other fix for a new kernel. HVPATCH_STRICT_RESOLVE=1 fails the
+# back every other fix for a new kernel. PVPATCH_STRICT_RESOLVE=1 fails the
 # build instead, as before. Patches that conflict with each other always fail.
 RESOLVE_ARGS=(--allow-conflicts)
-[ "${HVPATCH_STRICT_RESOLVE:-0}" = 1 ] && RESOLVE_ARGS=()
-hvpatch-tool resolve --catalog "$CATALOG" --kernel "$KVER" --tree "$TREE" "${RESOLVE_ARGS[@]}" --out "$OUT/resolved.json"
+[ "${PVPATCH_STRICT_RESOLVE:-0}" = 1 ] && RESOLVE_ARGS=()
+pvpatch-tool resolve --catalog "$CATALOG" --kernel "$KVER" --tree "$TREE" "${RESOLVE_ARGS[@]}" --out "$OUT/resolved.json"
 python3 -I -c '
 import json, sys
 for n in json.load(open(sys.argv[1])).get("not_covered") or []:
@@ -78,12 +78,12 @@ for n in json.load(open(sys.argv[1])).get("not_covered") or []:
 python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))["patches"]))' "$OUT/resolved.json" > "$OUT/patches.list"
 mapfile -t PATCHES < <(grep -v '^$' "$OUT/patches.list" || true)
 [ "${#PATCHES[@]}" -gt 0 ] || { log "nothing to livepatch for $KVER"; exit 0; }
-# Pull request test build (HVPATCH_PR_ENTRIES: the catalog entries it
+# Pull request test build (PVPATCH_PR_ENTRIES: the catalog entries it
 # changes): if this kernel skips every one of them (already contains the
 # fix, or the patch needs a backport), the build would only repeat main's.
 # No module; the report names the entries and the reason.
-if [ -n "${HVPATCH_PR_ENTRIES:-}" ] && python3 -I "$HERE/pr-entries-skipped.py" "$OUT/resolved.json" "$HVPATCH_PR_ENTRIES"; then
-  log "pull request entries not in this kernel's build ($HVPATCH_PR_ENTRIES): nothing to test"
+if [ -n "${PVPATCH_PR_ENTRIES:-}" ] && python3 -I "$HERE/pr-entries-skipped.py" "$OUT/resolved.json" "$PVPATCH_PR_ENTRIES"; then
+  log "pull request entries not in this kernel's build ($PVPATCH_PR_ENTRIES): nothing to test"
   exit 0
 fi
 
@@ -98,7 +98,7 @@ printf '%s\n' "$CAT_COMMIT" > "$OUT/catalog-commit"
 # The original build does not change for a kernel release, so klp-build
 # can reuse it (klp-tmp/1-orig in 7.3, klp-tmp/orig in 6.19/7.0), but only
 # if it was made with the same config, toolchain and build identity.
-STAMP="$TREE/klp-tmp/.hvpatch-orig-stamp"
+STAMP="$TREE/klp-tmp/.pvpatch-orig-stamp"
 WANT_STAMP=$(
   echo "user=$KBUILD_BUILD_USER host=$KBUILD_BUILD_HOST"
   sha256sum "$TREE/.config" | cut -d' ' -f1
@@ -142,7 +142,7 @@ ORIG=${ORIG%/}
 
 log "gate A"
 gate_a() {
-  hvpatch-tool gate-a --module "$OUT/$NAME.ko" --kernel "$KVER" --expected-name "$NAME" \
+  pvpatch-tool gate-a --module "$OUT/$NAME.ko" --kernel "$KVER" --expected-name "$NAME" \
     --system-map "$SHIPPED/System.map" --symvers "$SHIPPED/Module.symvers" \
     --modules-dir "$SHIPPED/modules" --functions "$FUNCS" \
     --diff-log "$DIFFLOG" --originals "$ORIG" "$@"
@@ -169,7 +169,7 @@ for f in json.load(open(sys.argv[1]))["fixes"]:
 }
 if ! gate_a --resolved "$OUT/resolved.json" > "$OUT/gate-a.txt"; then
   cat "$OUT/gate-a.txt"
-  DRAFTS=$( [ "${HVPATCH_ALLOW_PENDING_REVIEW:-0}" = 1 ] && pending_entries || true )
+  DRAFTS=$( [ "${PVPATCH_ALLOW_PENDING_REVIEW:-0}" = 1 ] && pending_entries || true )
   [ -n "$DRAFTS" ] || die "gate A failed"
   log "functions differ from the catalog; draft entries: $(echo $DRAFTS); Gate A again without the comparison"
   gate_a | tee "$OUT/gate-a.txt"
@@ -180,7 +180,7 @@ else
   # inlined into functions another fix already lists. Its functions go
   # back as a proposal too (pr-functions.py attributes them by the files
   # and functions its patch changes).
-  DRAFTS=$( [ "${HVPATCH_ALLOW_PENDING_REVIEW:-0}" = 1 ] && pending_entries empty || true )
+  DRAFTS=$( [ "${PVPATCH_ALLOW_PENDING_REVIEW:-0}" = 1 ] && pending_entries empty || true )
   if [ -n "$DRAFTS" ]; then
     log "draft entries without functions: $(echo $DRAFTS)"
     printf '%s\n' $DRAFTS > "$OUT/functions-discovered"
@@ -193,7 +193,7 @@ fi
 # and the scripts used to build it.
 log "source bundle"
 PATCHED=$(git -C "$TREE" rev-parse HEAD)
-ORIGIN=$(public_url "$(cat "$TREE/.hvpatch-source" 2>/dev/null || echo "unknown")")
+ORIGIN=$(public_url "$(cat "$TREE/.pvpatch-source" 2>/dev/null || echo "unknown")")
 mkdir -p "$WORK/cache"
 KSRC="$WORK/cache/linux-$KVER-$PATCHED.tar.xz"
 if [ ! -s "$KSRC" ]; then

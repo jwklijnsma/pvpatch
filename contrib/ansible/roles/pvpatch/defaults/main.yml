@@ -1,0 +1,15 @@
+---
+# Agent package: a URL (release page) or "apt" if the pvpatch APT repository
+# is configured on the node.
+pvpatch_package: "https://github.com/jwklijnsma/pvpatch/releases/latest/download/pvpatch_amd64.deb"
+# Livepatch repository and its manifest key (URL or local path on the
+# controller; copied to /etc/pvpatch/trusted.d/).
+pvpatch_repository: ""
+pvpatch_manifest_key: ""
+pvpatch_ring: stable
+# Module certificate (DER) for Secure Boot nodes; empty to skip.
+pvpatch_module_cert: ""
+# Let the timer pick up new levels (pvpatch auto enable).
+pvpatch_auto: false
+# Settings for /etc/pvpatch/pvpatch.toml beyond setup (key: value).
+pvpatch_settings: {}

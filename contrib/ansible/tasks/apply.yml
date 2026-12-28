@@ -1,14 +1,14 @@
 ---
-# hvpatch apply exit codes: 0 applied/active, 2 failed (backed out),
+# pvpatch apply exit codes: 0 applied/active, 2 failed (backed out),
 # 3 rejected, 4 precondition, 1 other.
-- name: hvpatch apply
-  ansible.builtin.command: hvpatch apply
+- name: pvpatch apply
+  ansible.builtin.command: pvpatch apply
   register: apply
   changed_when: "'applied' in apply.stdout"
   failed_when: apply.rc != 0
 
-- name: hvpatch status
-  ansible.builtin.command: hvpatch status --json
+- name: pvpatch status
+  ansible.builtin.command: pvpatch status --json
   register: status
   changed_when: false
   # 0 ok, 10 reboot recommended: both healthy for a rollout.

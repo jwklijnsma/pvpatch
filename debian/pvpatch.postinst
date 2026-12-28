@@ -1,0 +1,63 @@
+#!/bin/sh
+set -e
+
+# Takes over a node that ran hvpatch (the project pvpatch is based on) or
+# pve-klp (hvpatch's name up to 0.1.6). $1: old name, $2: its metrics file.
+# Runs once: only while pvpatch has no configuration of its own yet. Old files
+# are copied, not moved, so nothing is lost if anything goes wrong.
+migrate_from() {
+	old=$1
+	[ -e /etc/pvpatch/pvpatch.toml ] && return 0
+	[ -e "/etc/$old/$old.toml" ] || return 0
+	echo "pvpatch: taking over configuration, keys and state from $old"
+	install -d -m 0755 /etc/pvpatch /etc/pvpatch/trusted.d /etc/pvpatch/hooks.d
+	# Paths and comments get the new name; URLs stay (a repository may well
+	# live at .../hvpatch).
+	sed -e "s#/etc/$old/#/etc/pvpatch/#g" -e "s#/var/lib/$old#/var/lib/pvpatch#g" \
+		-e "s#\"/run/$old#\"/run/pvpatch#g" -e "/^#/{/:\/\//!s/$old/pvpatch/g}" \
+		"/etc/$old/$old.toml" > /etc/pvpatch/pvpatch.toml
+	chmod 0644 /etc/pvpatch/pvpatch.toml
+	for d in trusted.d hooks.d; do
+		if [ -d "/etc/$old/$d" ]; then
+			cp -a "/etc/$old/$d/." "/etc/pvpatch/$d/"
+		fi
+	done
+	if [ -e "/etc/$old/module-cert.der" ] && [ ! -e /etc/pvpatch/module-cert.der ]; then
+		cp -a "/etc/$old/module-cert.der" /etc/pvpatch/module-cert.der
+	fi
+	# State keeps the anti-rollback history and the cache the boot reload
+	# uses; both stay valid (klp_hvp_* and klp_pve_* modules are recognised).
+	if [ -d "/var/lib/$old" ]; then
+		install -d -m 0755 /var/lib/pvpatch
+		for f in state.json cache; do
+			if [ -e "/var/lib/$old/$f" ] && [ ! -e "/var/lib/pvpatch/$f" ]; then
+				cp -a "/var/lib/$old/$f" "/var/lib/pvpatch/$f"
+			fi
+		done
+	fi
+	rm -f "/var/lib/prometheus/node-exporter/$2"
+	# The auto timer was on: keep it on under the new name.
+	if [ -L "/etc/systemd/system/timers.target.wants/$old-auto.timer" ]; then
+		rm -f "/etc/systemd/system/timers.target.wants/$old-auto.timer"
+		deb-systemd-helper enable pvpatch-auto.timer >/dev/null || true
+		if [ -d /run/systemd/system ]; then
+			deb-systemd-invoke start pvpatch-auto.timer >/dev/null || true
+		fi
+	fi
+	rm -f "/etc/systemd/system/multi-user.target.wants/$old-boot.service"
+	echo "pvpatch: done. /etc/$old and /var/lib/$old can be removed (or: dpkg --purge $old)."
+}
+
+if [ "$1" = "configure" ]; then
+	migrate_from hvpatch hvpatch.prom
+	migrate_from pve-klp pve_klp.prom
+	# /etc/pvpatch/pvpatch.toml belongs to the administrator (and to
+	# `pvpatch setup`). It is deliberately not a dpkg conffile: package
+	# upgrades never touch it and never prompt.
+	if [ ! -e /etc/pvpatch/pvpatch.toml ]; then
+		install -d -m 0755 /etc/pvpatch
+		install -m 0644 /usr/share/pvpatch/pvpatch.toml /etc/pvpatch/pvpatch.toml
+	fi
+fi
+
+#DEBHELPER#

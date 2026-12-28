@@ -29,7 +29,7 @@ jobs:
           [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "debian/changelog has $v, tag is ${GITHUB_REF_NAME}"; exit 1; }
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: PATH="$HOME/.cargo/bin:$PATH" dpkg-buildpackage -us -uc -b -d
-      - run: mkdir -p dist && mv ../hvpatch_*.deb dist/
+      - run: mkdir -p dist && mv ../pvpatch_*.deb dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb
@@ -41,11 +41,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl && rustup default stable
       - run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: cargo build --release --locked -p hvpatch -p hvpatch-tool --target x86_64-unknown-linux-musl
+      - run: cargo build --release --locked -p pvpatch -p pvpatch-tool --target x86_64-unknown-linux-musl
       - run: |
           mkdir -p dist
-          cp target/x86_64-unknown-linux-musl/release/hvpatch dist/hvpatch-x86_64-linux-musl
-          cp target/x86_64-unknown-linux-musl/release/hvpatch-tool dist/hvpatch-tool-x86_64-linux-musl
+          cp target/x86_64-unknown-linux-musl/release/pvpatch dist/pvpatch-x86_64-linux-musl
+          cp target/x86_64-unknown-linux-musl/release/pvpatch-tool dist/pvpatch-tool-x86_64-linux-musl
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: static
@@ -66,13 +66,13 @@ jobs:
           path: dist
           merge-multiple: true
       - name: stable download name for releases/latest/download
-        run: cp dist/hvpatch_*_amd64.deb dist/hvpatch_amd64.deb
+        run: cp dist/pvpatch_*_amd64.deb dist/pvpatch_amd64.deb
       - name: software bill of materials (CycloneDX, from Cargo.lock)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: .
           format: cyclonedx-json
-          output-file: dist/hvpatch.cdx.json
+          output-file: dist/pvpatch.cdx.json
           upload-artifact: false
           upload-release-assets: false
       - run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
@@ -86,16 +86,16 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
-        run: cp "$BUNDLE" dist/hvpatch.intoto.jsonl
+        run: cp "$BUNDLE" dist/pvpatch.intoto.jsonl
       - name: SBOM attestation for the binaries and the package
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
           subject-path: |
-            dist/hvpatch-x86_64-linux-musl
-            dist/hvpatch-tool-x86_64-linux-musl
-            dist/hvpatch_*_amd64.deb
-          sbom-path: dist/hvpatch.cdx.json
+            dist/pvpatch-x86_64-linux-musl
+            dist/pvpatch-tool-x86_64-linux-musl
+            dist/pvpatch_*_amd64.deb
+          sbom-path: dist/pvpatch.cdx.json
       - name: release notes from CHANGELOG.md
         run: |
           v="${GITHUB_REF_NAME#v}"
@@ -107,21 +107,21 @@ jobs:
           ### Install
 
           \`\`\`bash
-          wget https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/hvpatch_amd64.deb
-          apt install ./hvpatch_amd64.deb
-          hvpatch setup --repository <your repository> --key <manifest key>
+          wget https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/pvpatch_amd64.deb
+          apt install ./pvpatch_amd64.deb
+          pvpatch setup --repository <your repository> --key <manifest key>
           \`\`\`
 
           ### Verify
 
           \`\`\`bash
           sha256sum -c SHA256SUMS --ignore-missing
-          gh attestation verify hvpatch_amd64.deb --repo ${GITHUB_REPOSITORY}
+          gh attestation verify pvpatch_amd64.deb --repo ${GITHUB_REPOSITORY}
           \`\`\`
 
-          \`hvpatch.cdx.json\` lists every Rust dependency (CycloneDX SBOM).
-          \`hvpatch.intoto.jsonl\` is the signed build provenance, for offline
-          verification (\`gh attestation verify --bundle hvpatch.intoto.jsonl\`).
+          \`pvpatch.cdx.json\` lists every Rust dependency (CycloneDX SBOM).
+          \`pvpatch.intoto.jsonl\` is the signed build provenance, for offline
+          verification (\`gh attestation verify --bundle pvpatch.intoto.jsonl\`).
           NOTES
           cat notes.md
       - name: create release
@@ -131,5 +131,5 @@ jobs:
         run: |
           flags=()
           case "${GITHUB_REF_NAME}" in *-*) flags+=(--prerelease) ;; esac
-          gh release create "${GITHUB_REF_NAME}" dist/* --title "hvpatch ${GITHUB_REF_NAME#v}" \
+          gh release create "${GITHUB_REF_NAME}" dist/* --title "pvpatch ${GITHUB_REF_NAME#v}" \
             --notes-file notes.md --verify-tag "${flags[@]}"

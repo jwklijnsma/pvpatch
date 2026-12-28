@@ -1,0 +1,58 @@
+---
+- name: Install pvpatch (release package)
+  ansible.builtin.apt:
+    deb: "{{ pvpatch_package }}"
+  when: pvpatch_package != "apt"
+
+- name: Install pvpatch (APT repository)
+  ansible.builtin.apt:
+    name: pvpatch
+    state: latest
+    update_cache: true
+  when: pvpatch_package == "apt"
+
+- name: Copy the manifest key
+  ansible.builtin.copy:
+    src: "{{ pvpatch_manifest_key }}"
+    dest: /etc/pvpatch/trusted.d/repository.pub
+    owner: root
+    group: root
+    mode: "0644"
+  when: pvpatch_manifest_key != "" and not pvpatch_manifest_key.startswith("https://")
+
+- name: Point the agent at the repository
+  ansible.builtin.command:
+    argv: >-
+      {{ ['pvpatch', 'setup', '--repository', pvpatch_repository, '--ring', pvpatch_ring]
+         + (['--key', pvpatch_manifest_key] if pvpatch_manifest_key.startswith('https://') else []) }}
+  register: pvpatch_setup
+  changed_when: "' -> ' in pvpatch_setup.stdout or 'installed manifest key' in pvpatch_setup.stdout"
+  # 2: configuration written, but a host check failed (see the output,
+  # e.g. Secure Boot without the module certificate yet).
+  failed_when: pvpatch_setup.rc not in [0, 2]
+
+- name: Host checks
+  ansible.builtin.debug:
+    msg: "{{ pvpatch_setup.stdout_lines | select('search', 'FAIL|WARN') | list }}"
+  when: pvpatch_setup.rc == 2
+
+- name: Extra settings
+  ansible.builtin.lineinfile:
+    path: /etc/pvpatch/pvpatch.toml
+    regexp: '^{{ item.key }}\s*='
+    line: "{{ item.key }} = {{ item.value | to_json }}"
+  loop: "{{ pvpatch_settings | dict2items }}"
+
+- name: Module certificate for Secure Boot
+  ansible.builtin.copy:
+    src: "{{ pvpatch_module_cert }}"
+    dest: /etc/pvpatch/module-cert.der
+    owner: root
+    group: root
+    mode: "0644"
+  when: pvpatch_module_cert != ""
+
+- name: Timer
+  ansible.builtin.command:
+    argv: [pvpatch, auto, "{{ 'enable' if pvpatch_auto else 'disable' }}"]
+  changed_when: false

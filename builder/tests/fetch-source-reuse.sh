@@ -2,7 +2,7 @@
 # builder/fetch-source.sh reusing a prepared tree: a clean tree is kept, a
 # tree left dirty by a killed build is reset to its commit (untracked build
 # output stays), and a tree on the wrong commit is refused. Covers the 7.3
-# path (one commit on the locked tag) and the 7.0 path (.hvpatch-base with
+# path (one commit on the locked tag) and the 7.0 path (.pvpatch-base with
 # two commits on top). Needs git; temporary directories only, no network.
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -36,7 +36,7 @@ run() { KERNELS_LOCK="$T/lock" bash "$HERE/fetch-source.sh" "$1" "$2" 2> "$T/log
 K=7.3.5-1-pve; O=$T/7.3/src
 B=$(tree "$O" 1)
 printf '%s %s\n' "$K" "$B" > "$T/lock"
-printf 'proxmox/7.3.5-1' > "$O/.hvpatch-tag"
+printf 'proxmox/7.3.5-1' > "$O/.pvpatch-tag"
 HEAD0=$(git -C "$O" rev-parse HEAD)
 expect "7.3 clean tree reused" "$(run $K "$O")" 0
 grep -q "already prepared" "$T/log"; expect "7.3 clean tree logged as prepared" $? 0
@@ -56,17 +56,17 @@ expect "7.3 tree on another commit refused" "$(run $K "$O")" 1
 grep -q "not based on the locked commit" "$T/log"; expect "7.3 refusal names the commit" $? 0
 expect "7.3 refused tree left as it was" "$(tail -n1 "$O/Makefile")" dirty
 
-# 7.0: .hvpatch-base names the Ubuntu commit and two commits of ours on top;
+# 7.0: .pvpatch-base names the Ubuntu commit and two commits of ours on top;
 # the lock names a pve-kernel commit (any value; it is only compared to the tag).
 K=7.0.14-30-pve; O=$T/7.0/src
 B=$(tree "$O" 2)
 printf '%s %s\n' "$K" 1111111111111111111111111111111111111111 > "$T/lock"
-printf 'pve-kernel@1111111111111111111111111111111111111111 v2' > "$O/.hvpatch-tag"
-printf '%s 2\n' "$B" > "$O/.hvpatch-base"
+printf 'pve-kernel@1111111111111111111111111111111111111111 v2' > "$O/.pvpatch-tag"
+printf '%s 2\n' "$B" > "$O/.pvpatch-base"
 echo "setlocalversion edited" >> "$O/Makefile"
 expect "7.0 dirty tree reused" "$(run $K "$O")" 0
 expect "7.0 tracked file restored" "$(tail -n1 "$O/Makefile")" "ours 2"
-printf '%s 1\n' "$B" > "$O/.hvpatch-base"
+printf '%s 1\n' "$B" > "$O/.pvpatch-base"
 expect "7.0 wrong depth refused" "$(run $K "$O")" 1
 
 exit $FAIL

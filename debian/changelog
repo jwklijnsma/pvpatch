@@ -1,3 +1,11 @@
+pvpatch (0.5.0-2) trixie; urgency=medium
+
+  * Renamed from hvpatch (https://github.com/prepaid-host/hvpatch), the
+    project this package is based on. Conflicts with and replaces hvpatch
+    and takes over its configuration, keys and state.
+
+ -- jwklijnsma <29253896+jwklijnsma@users.noreply.github.com>  Mon, 28 Dec 2026 14:00:00 +0100
+
 hvpatch (0.5.0-1) trixie; urgency=medium
 
   * Optional notifications on status changes through Proxmox VE's

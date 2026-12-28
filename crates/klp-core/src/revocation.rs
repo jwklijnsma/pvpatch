@@ -127,7 +127,7 @@ impl RevocationList {
 mod tests {
     use super::*;
 
-    /// A list as hvpatch 0.3.0 (chrono) wrote it. chrono padded fractional
+    /// A list as pvpatch 0.3.0 (chrono) wrote it. chrono padded fractional
     /// seconds to 3, 6 or 9 digits, jiff writes as few as needed; both are
     /// RFC 3339 in UTC, and chrono reads either form.
     #[test]

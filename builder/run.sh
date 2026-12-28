@@ -36,12 +36,12 @@ FROM_STAGE=${FROM_STAGE:-1}
 case "$FROM_STAGE" in 1|3) ;; *) echo "run.sh: FROM_STAGE must be 1 or 3" >&2; exit 1 ;; esac
 KEYS=${KEYS:-}
 CATALOG=${CATALOG:-catalog}
-IMAGE=hvpatch-builder
+IMAGE=pvpatch-builder
 
 die() { echo "run.sh: $*" >&2; exit 1; }
 command -v "$ENGINE" >/dev/null || die "$ENGINE not found (set ENGINE=docker?)"
-[ -x "$ROOT/builder/hvpatch-tool" ] || die "builder/hvpatch-tool missing: run 'make builder-image', or download
-        hvpatch-tool-x86_64-linux-musl from the release page to builder/hvpatch-tool"
+[ -x "$ROOT/builder/pvpatch-tool" ] || die "builder/pvpatch-tool missing: run 'make builder-image', or download
+        pvpatch-tool-x86_64-linux-musl from the release page to builder/pvpatch-tool"
 [ -n "$KEYS" ] || die "KEYS is not set: point it at the key directory outside the repository (see docs/self-hosting.md)"
 KEYS=$(cd "$KEYS" 2>/dev/null && pwd -P) || die "key directory $KEYS not found (see docs/self-hosting.md)"
 # Physical paths: a symlink must not lead the check around the repository.
@@ -94,7 +94,7 @@ if [ ! -s "$BUILD/shipped/build-id" ]; then
   echo "run.sh: [0/3] fetch the shipped kernel packages"
   find "$BUILD/shipped" -mindepth 1 -delete
   "$ENGINE" run --rm -v "$BUILD/shipped:$W/shipped" \
-    "$IMAGE" /opt/hvpatch/builder/fetch-shipped.sh "$KVER" "$W/shipped"
+    "$IMAGE" /opt/pvpatch/builder/fetch-shipped.sh "$KVER" "$W/shipped"
 fi
 
 # What the sign stage produced, recorded where no container can write
@@ -112,7 +112,7 @@ echo "run.sh: [1/3] build (no keys)"
 "$ENGINE" run --rm -v "$ROOT:/work:ro" "${SHIPPED_RO[@]}" \
   -v "$BUILD/src:$W/src" -v "$BUILD/out:$W/out" -v "$BUILD/cache:$W/cache" -w /work \
   -e BUILDER_IMAGE="$IMAGE_ID" -e CATALOG="/work/$CATALOG" \
-  "$IMAGE" /opt/hvpatch/builder/build.sh "$KVER" "$LEVEL" "$W"
+  "$IMAGE" /opt/pvpatch/builder/build.sh "$KVER" "$LEVEL" "$W"
 if ! compgen -G "$BUILD/out/klp_*.ko" >/dev/null; then
   echo "run.sh: no module was built (nothing to livepatch for $KVER)"
   exit 0
@@ -123,7 +123,7 @@ echo "run.sh: [2/3] sign (key only here, no tree, no network)"
 "$ENGINE" run --rm --network=none \
   -v "$BUILD/out:$W/out" "${SHIPPED_RO[@]}" -v "$KEYS:/keys:ro" \
   -e BUILDER_IMAGE="$IMAGE_ID" -e MODULE_KEY=/keys/module.priv -e MODULE_CERT=/keys/module-cert.der \
-  "$IMAGE" /opt/hvpatch/builder/sign-module.sh "$KVER" "$LEVEL" "$W"
+  "$IMAGE" /opt/pvpatch/builder/sign-module.sh "$KVER" "$LEVEL" "$W"
 check_dirs
 signed_state > "$SIGNED"
 fi
@@ -139,7 +139,7 @@ fi
   -v "$BUILD/out:$W/out" "${SHIPPED_RO[@]}" -v "$ROOT/$CATALOG:/work/catalog:ro" \
   ${PREV_MOUNT[@]+"${PREV_MOUNT[@]}"} -w /work \
   -e CYCLES="${CYCLES:-5}" -e CATALOG=/work/catalog \
-  "$IMAGE" /opt/hvpatch/builder/qemu-test.sh "$KVER" "$W" ${PREV_ARG[@]+"${PREV_ARG[@]}"}
+  "$IMAGE" /opt/pvpatch/builder/qemu-test.sh "$KVER" "$W" ${PREV_ARG[@]+"${PREV_ARG[@]}"}
 
 echo "run.sh: done. Signed module and unsigned manifest in build/$KVER/out;"
 echo "        publish on the signing host with builder/publish.sh"

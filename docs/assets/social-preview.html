@@ -23,19 +23,19 @@
 </style></head><body>
 <div class="left">
   <span class="tag">KERNEL LIVEPATCHING</span>
-  <h1>hvpatch</h1>
+  <h1>pvpatch</h1>
   <h2>Fix kernel CVEs on running<br>Proxmox VE hosts while<br>the VMs keep running.</h2>
   <ul>
     <li>Built with the kernel's own klp-build</li>
     <li>Signed manifests, release rings, rollback</li>
     <li>Your keys, your repository</li>
   </ul>
-  <div class="foot">github.com/prepaid-host/hvpatch · GPL-2.0</div>
+  <div class="foot">github.com/jwklijnsma/pvpatch · GPL-2.0</div>
 </div>
-<div class="term"><div class="bar"><i></i><i></i><i></i></div><pre><span class="p">$</span> hvpatch -q apply
+<div class="term"><div class="bar"><i></i><i></i><i></i></div><pre><span class="p">$</span> pvpatch -q apply
 <span class="ok">level 2 applied</span>
 
-<span class="p">$</span> hvpatch status
+<span class="p">$</span> pvpatch status
 <span class="k">kernel:</span>     7.0.14-30-pve
 <span class="k">ring:</span>       canary
 <span class="k">state:</span>      <span class="ok">active</span>

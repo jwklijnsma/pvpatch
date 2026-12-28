@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Scenarios for the revocation list in builder/rings.sh: the published list
-# never drops a revoked module. Needs hvpatch-tool on PATH and python3; uses
+# never drops a revoked module. Needs pvpatch-tool on PATH and python3; uses
 # temporary directories only, no network. Exits non-zero if a check fails.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -8,7 +8,7 @@ RINGS=$HERE/../rings.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 cd "$T" || exit 1
-hvpatch-tool keygen --secret k.sec --public k.pub >/dev/null || exit 1
+pvpatch-tool keygen --secret k.sec --public k.pub >/dev/null || exit 1
 export MANIFEST_KEY=$T/k.sec
 REPO=$T/repo; STATE=$T/state
 mkdir -p "$REPO/v1" "$STATE"
@@ -29,7 +29,7 @@ body() {
 # put <sequence> <letter>...: a signed list on the mirror
 put() {
   body "$@" > "$LIST"; rm -f "$LIST.minisig"
-  hvpatch-tool sign --key k.sec "$LIST" >/dev/null || exit 1
+  pvpatch-tool sign --key k.sec "$LIST" >/dev/null || exit 1
 }
 # shas <file>: "seq <n> entries <letters>"
 shas() {
@@ -56,7 +56,7 @@ expect "known has the new entry" "$(shas "$KNOWN")" "seq 2 entries ab"
 put 3 a; run
 expect "dropped entry: exit code" "$RC" 1
 expect "dropped entry: republished" "$(shas "$LIST")" "seq 4 entries ab"
-hvpatch-tool verify --pubkey k.pub "$LIST" >/dev/null || { echo "FAIL: republished list does not verify"; FAIL=1; }
+pvpatch-tool verify --pubkey k.pub "$LIST" >/dev/null || { echo "FAIL: republished list does not verify"; FAIL=1; }
 
 # Trusted file adds an entry the mirror lacks.
 put 5 a b
@@ -103,7 +103,7 @@ expect "mirror went back: next sequence" "$(shas "$LIST")" "seq 7 entries a"
 REV=$HERE/../revoke.sh
 rm -rf "$LIST" "$LIST.minisig"
 mkdir -p "$REPO/v1/7.3.5-1-pve"
-name=$(hvpatch-tool module-name --kernel 7.3.5-1-pve --level 2)
+name=$(pvpatch-tool module-name --kernel 7.3.5-1-pve --level 2)
 echo dummy > "$REPO/v1/7.3.5-1-pve/$name.ko" # its sha256 starts with d
 put 1 a
 body 1 c > checkout.json
