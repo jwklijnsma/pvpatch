@@ -1,5 +1,12 @@
 # hvpatch
 
+> **Source:** this repository (`jwklijnsma/pvpatch`) is a copy of
+> [prepaid-host/hvpatch](https://github.com/prepaid-host/hvpatch) by
+> Christopher Sakel and the hvpatch contributors, imported on 2026-12-28 at
+> commit [`c2e5342`](https://github.com/prepaid-host/hvpatch/commit/c2e534253b01d7e46261c44b8144f1abe0c9850c)
+> with its full commit history. License: GPL-2.0-only, unchanged.
+> The packages, keys and mirror named below are the original project's.
+
 **Kernel live patching for Proxmox VE hypervisors.** Apply kernel security
 fixes to running hosts without a reboot and without your VMs noticing, then
 reboot at your next maintenance window instead of tonight.
