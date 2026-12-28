@@ -1,0 +1,12 @@
+[Unit]
+Description=Periodically apply new kernel livepatch levels (pvpatch)
+Documentation=https://github.com/jwklijnsma/pvpatch
+
+[Timer]
+OnBootSec=20min
+OnUnitActiveSec=1h
+RandomizedDelaySec=20min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

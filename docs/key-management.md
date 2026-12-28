@@ -1,11 +1,11 @@
 # Key management
 
-hvpatch uses two keys with different jobs. Keep them apart.
+pvpatch uses two keys with different jobs. Keep them apart.
 
 | Key | Signs | Where it lives | Who needs the public part |
 | --- | --- | --- | --- |
-| **Module key** (X.509, RSA 4096) | the `.ko` (kernel module signature) | build host, read-only in the signing container only | Secure Boot nodes: enrolled as MOK (`hvpatch mok enroll`) or in the UEFI db |
-| **Manifest key** (Ed25519, minisign) | `manifest.json`, `revoked.json` | signing host, ideally offline | every node: `/etc/hvpatch/trusted.d/*.pub` |
+| **Module key** (X.509, RSA 4096) | the `.ko` (kernel module signature) | build host, read-only in the signing container only | Secure Boot nodes: enrolled as MOK (`pvpatch mok enroll`) or in the UEFI db |
+| **Manifest key** (Ed25519, minisign) | `manifest.json`, `revoked.json` | signing host, ideally offline | every node: `/etc/pvpatch/trusted.d/*.pub` |
 
 The manifest key is the one that matters most: it decides what every node
 loads. The module key alone gets nothing onto a node that checks manifests.
@@ -15,11 +15,11 @@ loads. The module key alone gets nothing onto a node that checks manifests.
 ```bash
 # module key (build host)
 openssl req -new -x509 -newkey rsa:4096 -sha512 -days 3650 -nodes \
-  -subj "/CN=<org> hvpatch module signing/" \
+  -subj "/CN=<org> pvpatch module signing/" \
   -keyout module.priv -outform DER -out module-cert.der
 
 # manifest key (signing host, offline if possible)
-minisign -G -p manifest.pub -s manifest.secret      # or: hvpatch-tool keygen
+minisign -G -p manifest.pub -s manifest.secret      # or: pvpatch-tool keygen
 ```
 
 Store both outside the repository (`run.sh` takes `KEYS=`). Back up the
@@ -31,7 +31,7 @@ node.
 - `builder/run.sh` mounts the module key read-only into the signing
   container only.
 - `builder/publish.sh`, `promote.sh` and `revoke.sh` sign with
-  `MANIFEST_KEY` (hvpatch-tool) or `MINISIGN_KEY` (the `minisign` tool).
+  `MANIFEST_KEY` (pvpatch-tool) or `MINISIGN_KEY` (the `minisign` tool).
   For an offline key, run them on the offline machine with a copy of the
   repository directory and copy the result back.
 - Every signature carries a trusted comment (kernel, level, ring, QEMU
@@ -41,7 +41,7 @@ node.
 
 Nodes accept any key in `trusted.d`, so rotation needs no flag day:
 
-1. Create the new key; copy `new.pub` into `/etc/hvpatch/trusted.d/` on
+1. Create the new key; copy `new.pub` into `/etc/pvpatch/trusted.d/` on
    every node (e.g. with an Ansible `copy` task), next to the old one.
 2. Sign new manifests and revocation lists with the new key.
 3. When all published manifests are signed with the new key (they expire
@@ -50,7 +50,7 @@ Nodes accept any key in `trusted.d`, so rotation needs no flag day:
 ## Rotating the module key
 
 1. Create the new key; on Secure Boot nodes enroll the new certificate
-   (`hvpatch mok enroll`, confirm in MokManager at the next reboot).
+   (`pvpatch mok enroll`, confirm in MokManager at the next reboot).
 2. Build new levels with the new key once the nodes have it.
 3. Remove the old MOK later (`mokutil --delete`). With the UEFI db, enroll
    and remove the certificate in db the same way.
@@ -72,14 +72,14 @@ How:
   you enroll.
 - Check with `keyctl list %:.platform` (package `keyutils`) or
   `grep asymmetri /proc/keys` (the type column is cut to 9 characters).
-  `hvpatch check` checks that the certificate is linked into
+  `pvpatch check` checks that the certificate is linked into
   `.builtin_trusted_keys`, `.secondary_trusted_keys`, `.machine` or
   `.platform` (run it as root).
 
 `mokutil --test-key` reports the firmware's db, not what the running
 kernel loaded: a certificate added to db after the last boot is "already
 in db" for mokutil, but the kernel uses it only after the next reboot.
-`hvpatch check` reports this case as a warning. If the certificate is
+`pvpatch check` reports this case as a warning. If the certificate is
 still missing from `.platform` after a reboot, look for "Problem loading
 X.509 certificate" in the boot log, and check dbx and `MokIgnoreDB`. `mokutil --db` may also
 not list every entry; `efi-readvar -v db` (package `efitools`) shows all
@@ -108,11 +108,11 @@ added.
 - **Module key:** on Secure Boot nodes, delete its MOK (or remove it from
   the UEFI db); build and publish new levels with a new key. Nodes still
   verify manifests, so a leaked module key alone does not get code loaded
-  through hvpatch.
+  through pvpatch.
 
-## The project's keys
+## The hvpatch project's keys
 
-Project builds are published at <https://mirror.prepaid-host.io/hvpatch/>.
+Project builds are made by the original project, hvpatch, and published at <https://mirror.prepaid-host.io/hvpatch/>.
 Their keys are in [`project-keys/`](../project-keys/) in this repository; check that the
 mirror serves the same:
 
@@ -127,5 +127,5 @@ only into the signing container, the manifest key only into the publish
 container; the build container and the mirror have neither. Whoever
 controls that cluster could sign for every node that trusts this key; if
 that is not acceptable for you, build with your own keys. Secure Boot nodes
-enroll `module-cert.der` as MOK (`hvpatch mok enroll`). Do not put it into
+enroll `module-cert.der` as MOK (`pvpatch mok enroll`). Do not put it into
 the UEFI db (see "UEFI db instead of MOK").

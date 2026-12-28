@@ -22,7 +22,7 @@ Proxmox therefore builds objtool with `HAVE_XXHASH=n`
 ([pve-kernel commit a3e1a30d](https://git.proxmox.com/?p=pve-kernel.git;a=commit;h=a3e1a30d4681bc18ca6b8b6bea686b4b77717edd));
 the kernel itself is unaffected, only `klp-build` needs those subcommands.
 
-hvpatch adds the six missing upstream commits (`builder/kernel-7.0/objtool`,
+pvpatch adds the six missing upstream commits (`builder/kernel-7.0/objtool`,
 see the README there) on top of the Proxmox tree, as a separate commit in
 the build tree and in the GPL source bundle. On Proxmox 7.0.14-30 (Ubuntu
 kernel commit `d28b7c09`) they apply without fuzz, and objtool then builds
@@ -48,7 +48,7 @@ Proxmox shipped, as for 7.3.
   original build (about 35 minutes).
 - **Three-node PVE 9.2 cluster**, two guests per node with CPU, memory,
   disk and network load:
-  - `hvpatch apply` under load: about 13 s per node (fetch, signature
+  - `pvpatch apply` under load: about 13 s per node (fetch, signature
     checks, post-check); the transition itself 2–3 s. Guests pinged every
     100 ms: no loss, longest gap 0.11 s. No warnings in the kernel log.
   - `revert` (3.5 s), the timer skips a node on hold, `apply` lifts it.

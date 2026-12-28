@@ -6,7 +6,7 @@ A file counts as compiled when a kbuild command file (.<object>.o.cmd)
 names it as the source or as a dependency of an object, so a .c file that
 another one includes (kernel/sched/build_policy.c includes ext.c) counts
 too. The candidates are the tracked .c files (git ls-files). klp-tmp holds
-klp-build's copies and is skipped. hvpatch-tool cve-scan --not-built leaves
+klp-build's copies and is skipped. pvpatch-tool cve-scan --not-built leaves
 out a CVE whose C files are all in this list: that code is not in the
 kernel (another architecture, or a driver the config leaves out). A path
 that does not exist in the tree (moved or renamed upstream) is never listed.

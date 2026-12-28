@@ -51,7 +51,7 @@ ring_level() {
 # stay available for audits. Static hosts must follow symlinks (rsync -L,
 # or `aws s3 sync` on a dereferenced copy).
 #
-# Signing: MANIFEST_KEY (hvpatch-tool key) or MINISIGN_KEY (minisign secret
+# Signing: MANIFEST_KEY (pvpatch-tool key) or MINISIGN_KEY (minisign secret
 # key, e.g. on an offline machine or token).
 publish_ring() {
   local repo="$1" kver="$2" ring="$3" manifest="$4" level="$5" comment="$6"
@@ -65,7 +65,7 @@ publish_ring() {
   if [ -n "${MINISIGN_KEY:-}" ]; then
     minisign -S -s "$MINISIGN_KEY" -m "$base/$target/manifest.json" -t "$comment" || return 1
   else
-    hvpatch-tool sign --key "${MANIFEST_KEY:?MANIFEST_KEY or MINISIGN_KEY not set}" \
+    pvpatch-tool sign --key "${MANIFEST_KEY:?MANIFEST_KEY or MINISIGN_KEY not set}" \
       --trusted-comment "$comment" "$base/$target/manifest.json" || return 1
   fi
   # Repositories from before 0.2.2 have <ring> as a plain directory.
@@ -89,7 +89,7 @@ publish_revocations() {
   if [ -n "${MINISIGN_KEY:-}" ]; then
     minisign -S -s "$MINISIGN_KEY" -m "$new" -t "revocations sequence:$seq" || return 1
   elif [ -n "${MANIFEST_KEY:-}" ]; then
-    hvpatch-tool sign --key "$MANIFEST_KEY" \
+    pvpatch-tool sign --key "$MANIFEST_KEY" \
       --trusted-comment "revocations sequence:$seq" "$new" || return 1
   else
     log "MANIFEST_KEY or MINISIGN_KEY not set"; return 1

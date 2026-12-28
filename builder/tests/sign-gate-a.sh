@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # builder/sign-module.sh runs Gate A again with the catalog comparison
 # (--resolved), and the manifest step compares too, except in a pull
-# request test build (HVPATCH_TEST_BUILD=1) where build.sh found draft
+# request test build (PVPATCH_TEST_BUILD=1) where build.sh found draft
 # functions (functions-discovered). Stub tools record the calls.
 # Temporary files only.
 set -u
@@ -10,7 +10,7 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 FAIL=0
 mkdir -p "$T/bin" "$T/w/out" "$T/w/shipped/modules"
-cat > "$T/bin/hvpatch-tool" <<'S'
+cat > "$T/bin/pvpatch-tool" <<'S'
 #!/bin/sh
 case "$1" in
   module-name) echo klp_hvp_7_0_14_32_p3 ;;
@@ -39,9 +39,9 @@ compares() {  # <name> <want yes|no>
 compares "main build compares" yes
 touch "$T/w/out/functions-discovered"
 compares "main build compares even with functions-discovered" yes
-HVPATCH_TEST_BUILD=1 compares "test build with draft functions: no comparison" no
+PVPATCH_TEST_BUILD=1 compares "test build with draft functions: no comparison" no
 rm "$T/w/out/functions-discovered"
-HVPATCH_TEST_BUILD=1 compares "test build without drafts compares" yes
+PVPATCH_TEST_BUILD=1 compares "test build without drafts compares" yes
 ln -s /etc/passwd "$T/w/out/functions-discovered"
-HVPATCH_TEST_BUILD=1 compares "symlinked functions-discovered: compares" yes
+PVPATCH_TEST_BUILD=1 compares "symlinked functions-discovered: compares" yes
 exit $FAIL

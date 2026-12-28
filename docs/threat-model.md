@@ -1,6 +1,6 @@
 # Threat model
 
-hvpatch loads code into the kernel of hypervisors. Whoever controls what
+pvpatch loads code into the kernel of hypervisors. Whoever controls what
 gets loaded controls every VM on the host. This document lists what the
 design defends against, how, and what it does not cover.
 
@@ -54,7 +54,7 @@ verified on the node.
   manifest key offline (minisign on a separate machine or token), separate
   module and manifest keys, the review rule, and the public catalog
   history. See [key-management.md](key-management.md).
-- **Bugs in the upstream fix itself.** hvpatch ships the upstream change; a
+- **Bugs in the upstream fix itself.** pvpatch ships the upstream change; a
   wrong fix is wrong live as well (the revocation list limits the damage).
 - **Semantic equivalence of non-trivial livepatches.** Callbacks and shadow
   variables need human review; tooling checks shape, not meaning.

@@ -19,11 +19,11 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - name: static agent binary
-        run: cargo build --release --locked -p hvpatch --target x86_64-unknown-linux-musl
+        run: cargo build --release --locked -p pvpatch --target x86_64-unknown-linux-musl
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hvpatch-x86_64-linux-musl
-          path: target/x86_64-unknown-linux-musl/release/hvpatch
+          name: pvpatch-x86_64-linux-musl
+          path: target/x86_64-unknown-linux-musl/release/pvpatch
 
   msrv:
     # The oldest Rust that README and Cargo.toml (rust-version) promise.
@@ -50,14 +50,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: rustup toolchain install stable --profile minimal && rustup default stable
-      - run: cargo run --locked -q -p hvpatch-tool -- lint --catalog catalog
+      - run: cargo run --locked -q -p pvpatch-tool -- lint --catalog catalog
       - name: rings/revoked.json (trusted by rings.sh) is a valid list
         run: |
           [ ! -f rings/revoked.json ] ||
-            cargo run --locked -q -p hvpatch-tool -- check-revocations --list rings/revoked.json
+            cargo run --locked -q -p pvpatch-tool -- check-revocations --list rings/revoked.json
       - name: builder/rings.sh keeps revocations (scenarios)
         run: |
-          cargo build --locked -q -p hvpatch-tool
+          cargo build --locked -q -p pvpatch-tool
           PATH="$PWD/target/debug:$PATH" bash builder/tests/rings-revocations.sh
       - name: builder/rings.sh fast track for fixes already in stable (scenarios)
         run: PATH="$PWD/target/debug:$PATH" bash builder/tests/rings-fast-track.sh
@@ -99,7 +99,7 @@ jobs:
           full=1
           if [ "$EVENT" = pull_request ]; then
             git fetch -q --depth=1 origin "refs/heads/$BASE"
-            if git diff --quiet FETCH_HEAD HEAD -- crates/hvpatch-tool Cargo.lock; then full=0; fi
+            if git diff --quiet FETCH_HEAD HEAD -- crates/pvpatch-tool Cargo.lock; then full=0; fi
           fi
           if [ "$full" = 1 ]; then
             for d in catalog/*/; do cp -r -- "${d%/}" checked/; done
@@ -142,14 +142,14 @@ jobs:
       - name: compare catalog patches with upstream (git patch-id)
         run: |
           if [ -z "$(ls -A checked)" ]; then echo "no catalog entry changed"; exit 0; fi
-          cargo run --locked -q -p hvpatch-tool -- lint --catalog checked --upstream upstream
+          cargo run --locked -q -p pvpatch-tool -- lint --catalog checked --upstream upstream
 
   shell:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: shellcheck -x -S warning builder/*.sh
-      - run: shellcheck -s sh debian/hvpatch.postinst debian/hvpatch.postrm contrib/checkmk/hvpatch contrib/hooks/90-notify
+      - run: shellcheck -s sh debian/pvpatch.postinst debian/pvpatch.postrm contrib/checkmk/pvpatch contrib/hooks/90-notify
 
   deb:
     runs-on: ubuntu-24.04
@@ -159,10 +159,10 @@ jobs:
       - run: apt-get update && apt-get install -y build-essential debhelper ca-certificates rustup
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: PATH="$HOME/.cargo/bin:$PATH" dpkg-buildpackage -us -uc -b -d
-      - run: mkdir -p dist && mv ../hvpatch_*.deb dist/
+      - run: mkdir -p dist && mv ../pvpatch_*.deb dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hvpatch-deb
+          name: pvpatch-deb
           path: dist/*.deb
 
   # Upgrades must never prompt: unattended-upgrades and Ansible run without
@@ -178,7 +178,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: hvpatch-deb
+          name: pvpatch-deb
           path: new
       - run: apt-get update && apt-get install -y ca-certificates curl
       - name: node on pve-klp 0.1.6 after setup
@@ -192,32 +192,53 @@ jobs:
           echo '{"kernels":{"7.3.5-1-pve":{"highest_accepted":3,"desired_level":3,"phase":"active"}}}' > /var/lib/pve-klp/state.json
           mkdir -p /etc/systemd/system/timers.target.wants
           ln -sf /usr/lib/systemd/system/pve-klp-auto.timer /etc/systemd/system/timers.target.wants/pve-klp-auto.timer
-      - name: install hvpatch without a TTY takes over the node
+      - name: install pvpatch without a TTY takes over the node
         run: |
-          apt-get install -y ./new/hvpatch_*_amd64.deb < /dev/null
-          dpkg-query -W -f='${Status} ${Version}\n' hvpatch | tee /dev/stderr | grep -q '^install ok installed'
+          apt-get install -y ./new/pvpatch_*_amd64.deb < /dev/null
+          dpkg-query -W -f='${Status} ${Version}\n' pvpatch | tee /dev/stderr | grep -q '^install ok installed'
           ! dpkg-query -W -f='${Status}\n' pve-klp 2>/dev/null | grep -q '^install ok installed'
-          grep -qx 'ring = "canary"' /etc/hvpatch/hvpatch.toml
-          grep -qx 'repository = "https://klp.example.org"' /etc/hvpatch/hvpatch.toml
-          ! grep -q 'pve-klp' /etc/hvpatch/hvpatch.toml
-          test -f /etc/hvpatch/trusted.d/own.pub
-          test -x /etc/hvpatch/hooks.d/10-check
-          grep -q '"highest_accepted":3' /var/lib/hvpatch/state.json
-          test -L /etc/systemd/system/timers.target.wants/hvpatch-auto.timer
+          grep -qx 'ring = "canary"' /etc/pvpatch/pvpatch.toml
+          grep -qx 'repository = "https://klp.example.org"' /etc/pvpatch/pvpatch.toml
+          ! grep -q 'pve-klp' /etc/pvpatch/pvpatch.toml
+          test -f /etc/pvpatch/trusted.d/own.pub
+          test -x /etc/pvpatch/hooks.d/10-check
+          grep -q '"highest_accepted":3' /var/lib/pvpatch/state.json
+          test -L /etc/systemd/system/timers.target.wants/pvpatch-auto.timer
           test ! -e /etc/systemd/system/timers.target.wants/pve-klp-auto.timer
-          ! dpkg-query --control-show hvpatch conffiles 2>/dev/null | grep -q hvpatch.toml
-          hvpatch --version
+          ! dpkg-query --control-show pvpatch conffiles 2>/dev/null | grep -q pvpatch.toml
+          pvpatch --version
       - name: setup again without --ring keeps the ring
         run: |
-          hvpatch setup --repository https://klp.example.org || true
-          grep -qx 'ring = "canary"' /etc/hvpatch/hvpatch.toml
+          pvpatch setup --repository https://klp.example.org || true
+          grep -qx 'ring = "canary"' /etc/pvpatch/pvpatch.toml
       - name: reinstall, purge, fresh install
         run: |
-          apt-get install -y --reinstall ./new/hvpatch_*_amd64.deb < /dev/null
-          grep -qx 'ring = "canary"' /etc/hvpatch/hvpatch.toml
-          apt-get purge -y hvpatch
-          test ! -e /etc/hvpatch/hvpatch.toml
+          apt-get install -y --reinstall ./new/pvpatch_*_amd64.deb < /dev/null
+          grep -qx 'ring = "canary"' /etc/pvpatch/pvpatch.toml
+          apt-get purge -y pvpatch
+          test ! -e /etc/pvpatch/pvpatch.toml
           rm -rf /etc/pve-klp
-          apt-get install -y ./new/hvpatch_*_amd64.deb < /dev/null
-          grep -qx 'ring = "stable"' /etc/hvpatch/hvpatch.toml
-          hvpatch --version
+          apt-get install -y ./new/pvpatch_*_amd64.deb < /dev/null
+          grep -qx 'ring = "stable"' /etc/pvpatch/pvpatch.toml
+          pvpatch --version
+      - name: node on hvpatch 0.5.0 is taken over too
+        run: |
+          apt-get purge -y pvpatch
+          rm -rf /etc/pvpatch /var/lib/pvpatch
+          curl -fsSLO https://github.com/prepaid-host/hvpatch/releases/download/v0.5.0/hvpatch_amd64.deb
+          apt-get install -y ./hvpatch_amd64.deb
+          sed -i 's/^ring = .*/ring = "canary"/' /etc/hvpatch/hvpatch.toml
+          sed -i '1i repository = "https://klp.example.org/hvpatch"' /etc/hvpatch/hvpatch.toml
+          mkdir -p /etc/hvpatch/trusted.d /var/lib/hvpatch /etc/systemd/system/timers.target.wants
+          echo test > /etc/hvpatch/trusted.d/own.pub
+          echo '{"kernels":{"7.3.5-1-pve":{"highest_accepted":3,"desired_level":3,"phase":"active"}}}' > /var/lib/hvpatch/state.json
+          ln -sf /usr/lib/systemd/system/hvpatch-auto.timer /etc/systemd/system/timers.target.wants/hvpatch-auto.timer
+          apt-get install -y ./new/pvpatch_*_amd64.deb < /dev/null
+          ! dpkg-query -W -f='${Status}\n' hvpatch 2>/dev/null | grep -q '^install ok installed'
+          grep -qx 'ring = "canary"' /etc/pvpatch/pvpatch.toml
+          grep -qx 'repository = "https://klp.example.org/hvpatch"' /etc/pvpatch/pvpatch.toml
+          ! grep -v '://' /etc/pvpatch/pvpatch.toml | grep -q 'hvpatch'
+          test -f /etc/pvpatch/trusted.d/own.pub
+          grep -q '"highest_accepted":3' /var/lib/pvpatch/state.json
+          test -L /etc/systemd/system/timers.target.wants/pvpatch-auto.timer
+          test ! -e /etc/systemd/system/timers.target.wants/hvpatch-auto.timer

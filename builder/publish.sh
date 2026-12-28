@@ -11,12 +11,12 @@
 #   - no different file was published under the same name before
 # Rings above canary only get what canary has: see promote.sh.
 #
-# MANIFEST_KEY (hvpatch-tool key) or MINISIGN_KEY (minisign) signs.
+# MANIFEST_KEY (pvpatch-tool key) or MINISIGN_KEY (minisign) signs.
 source "$(dirname "$0")/lib.sh"
 SKIP_QEMU=0
 if [ "${1:-}" = "--skip-qemu-stage" ]; then SKIP_QEMU=1; shift; fi
 OUT=${1:?usage: publish.sh [--skip-qemu-stage] <workdir-out> <repo-root>}; REPO=${2:?repo root}
-require hvpatch-tool python3 sha256sum cmp
+require pvpatch-tool python3 sha256sum cmp
 M="$OUT/manifest.json"
 # The output directory comes from the build host: only regular files, no
 # symlinks (a link to the manifest key would otherwise be published).
@@ -37,7 +37,7 @@ else
   [ -e "$OUT/qemu.ok" ] || die "no QEMU pass for this build: run qemu-test.sh first"
   regular "$OUT/qemu.ok"
 fi
-hvpatch-tool check-manifest --manifest "$M" --resolved "$OUT/resolved.json" --module "$OUT/$MOD" \
+pvpatch-tool check-manifest --manifest "$M" --resolved "$OUT/resolved.json" --module "$OUT/$MOD" \
   ${QEMU_ARGS[@]+"${QEMU_ARGS[@]}"} || die "manifest does not match the build output; not publishing"
 
 CURRENT=$(ring_level "$REPO" "$KVER" canary)

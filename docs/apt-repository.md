@@ -1,41 +1,22 @@
 # Publishing the agent as an APT repository
 
-## The project's repository
+pvpatch has no public APT repository. (The one at mirror.prepaid-host.io
+belongs to [hvpatch](https://github.com/prepaid-host/hvpatch) and serves the
+`hvpatch` package.) This page describes how to run your own.
 
-The agent package of every release is published at
-<https://mirror.prepaid-host.io/hvpatch/apt>:
-
-```
-curl -fsSL https://mirror.prepaid-host.io/hvpatch/apt/hvpatch-archive.asc \
-  -o /usr/share/keyrings/hvpatch-archive.asc
-echo "deb [signed-by=/usr/share/keyrings/hvpatch-archive.asc] https://mirror.prepaid-host.io/hvpatch/apt trixie main" \
-  > /etc/apt/sources.list.d/hvpatch.list
-apt update && apt install hvpatch
-```
-
-Compare the key with `project-keys/apt-archive.asc` in this repository
-(`gpg --show-keys`). Fingerprint (ed25519, expires 2029-11-27):
-
-```
-DB87 53B1 CDC0 3612 4EC5  A30E EF9A 8D6C A8A5 D348
-```
-
-The pipeline keeps the repository with
-`builder/apt-repo.sh` on every run: when a new release is out, it downloads
-the package, checks it against the release's `SHA256SUMS`, verifies the
-release's signed build provenance with cosign (signer: the release workflow
-at exactly that tag, subject: exactly these bytes), and signs a new index
-with the archive key (`APT_KEY`). The key only exists in the publish container.
-
-The rest of this page describes how to run such a repository yourself.
+With the unattended pipeline, `builder/apt-repo.sh` does it on every run: when
+a new release is out, it downloads the package, checks it against the
+release's `SHA256SUMS`, verifies the release's signed build provenance with
+cosign (signer: the release workflow at exactly that tag, subject: exactly
+these bytes), and signs a new index with the archive key (`APT_KEY`). By hand:
 
 Goal: on a Proxmox VE node,
 
 ```
-curl -fsSL https://apt.example.org/hvpatch.asc -o /usr/share/keyrings/hvpatch.asc
-echo "deb [signed-by=/usr/share/keyrings/hvpatch.asc] https://apt.example.org trixie main" \
-  > /etc/apt/sources.list.d/hvpatch.list
-apt update && apt install hvpatch
+curl -fsSL https://apt.example.org/pvpatch.asc -o /usr/share/keyrings/pvpatch.asc
+echo "deb [signed-by=/usr/share/keyrings/pvpatch.asc] https://apt.example.org trixie main" \
+  > /etc/apt/sources.list.d/pvpatch.list
+apt update && apt install pvpatch
 ```
 
 APT repositories are signed with OpenPGP, separately from the livepatch
@@ -43,15 +24,15 @@ manifests (minisign). Use a dedicated key for the archive.
 
 ## 1. Build the package
 
-CI builds `hvpatch_<version>_amd64.deb` on Debian trixie (`make deb`, see
+CI builds `pvpatch_<version>_amd64.deb` on Debian trixie (`make deb`, see
 `.github/workflows/ci.yml`). Releases are tagged `v<version>`; the version
 in `debian/changelog` must match.
 
 ## 2. Create the archive key (once, offline)
 
 ```
-gpg --quick-gen-key "hvpatch APT archive <archive@example.org>" ed25519 sign 3y
-gpg --armor --export <KEYID> > hvpatch.asc
+gpg --quick-gen-key "pvpatch APT archive <archive@example.org>" ed25519 sign 3y
+gpg --armor --export <KEYID> > pvpatch.asc
 ```
 
 Keep the secret key on a hardware token or an offline machine. Only the
@@ -61,17 +42,17 @@ release job may use it.
 
 ```
 apt/conf/distributions:
-  Origin: hvpatch
-  Label: hvpatch
+  Origin: pvpatch
+  Label: pvpatch
   Codename: trixie
   Architectures: amd64
   Components: main
-  Description: hvpatch agent for Proxmox VE 9
+  Description: pvpatch agent for Proxmox VE 9
   SignWith: <KEYID>
 ```
 
 ```
-reprepro -b apt includedeb trixie dist/hvpatch_0.2.0-1_amd64.deb
+reprepro -b apt includedeb trixie dist/pvpatch_0.2.0-1_amd64.deb
 ```
 
 `reprepro` writes `dists/` and `pool/` and signs `InRelease` and
@@ -97,26 +78,25 @@ secrets, just like the manifest and module keys.
 
 ## Package contents
 
-`/usr/sbin/hvpatch`, systemd units, the configuration template
-`/usr/share/hvpatch/hvpatch.toml` (copied to `/etc/hvpatch/hvpatch.toml` on
+`/usr/sbin/pvpatch`, systemd units, the configuration template
+`/usr/share/pvpatch/pvpatch.toml` (copied to `/etc/pvpatch/pvpatch.toml` on
 first installation; not a conffile, so upgrades never prompt), empty
-`/etc/hvpatch/trusted.d/` and `hooks.d/`. The boot unit is enabled; the auto
+`/etc/pvpatch/trusted.d/` and `hooks.d/`. The boot unit is enabled; the auto
 timer is installed but disabled. Trusted keys are not part
 of the package: project builds would ship a separate
-`hvpatch-archive-keyring`-style package with the project's manifest key,
+`pvpatch-archive-keyring`-style package with the project's manifest key,
 self-hosters put their own key into `trusted.d/`.
 
-## Nodes that ran pve-klp
+## Nodes that ran hvpatch or pve-klp
 
-hvpatch was called pve-klp up to 0.1.6. The `hvpatch` package conflicts
-with and replaces `pve-klp`: installing it removes `pve-klp` and, once,
-copies `/etc/pve-klp/` (configuration with paths rewritten, trusted keys,
-hooks, module certificate) and `/var/lib/pve-klp/` (state with the
-anti-rollback history, module cache) to the new locations. An enabled auto
-timer stays enabled. A livepatch loaded by pve-klp (`klp_pve_*`) stays
-active and is recognised as hvpatch's own, so the next level replaces it.
+pvpatch is based on hvpatch, which was called pve-klp up to 0.1.6. The
+`pvpatch` package conflicts with and replaces both: installing it removes the
+old package and, once, copies `/etc/hvpatch/` (configuration with paths
+rewritten, trusted keys, hooks, module certificate) and `/var/lib/hvpatch/`
+(state with the anti-rollback history, module cache) to the new locations;
+the same for pve-klp. An enabled auto timer stays enabled. A loaded livepatch
+(`klp_hvp_*`, `klp_pve_*`) stays active and is recognised as pvpatch's own,
+so the next level replaces it.
 
-Afterwards `/etc/pve-klp` and `/var/lib/pve-klp` are no longer used;
-`dpkg --purge pve-klp` removes them (including the obsolete conffile of
-0.1.3 and earlier, and a `pve-klp.toml.dpkg-dist` left by the 0.1.3
-upgrade prompt).
+Afterwards the old directories are no longer used; `dpkg --purge hvpatch`
+(or `pve-klp`) removes them, except trusted keys and hooks.

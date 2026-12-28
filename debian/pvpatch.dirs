@@ -1,0 +1,3 @@
+etc/pvpatch/trusted.d
+etc/pvpatch/hooks.d
+var/lib/pvpatch

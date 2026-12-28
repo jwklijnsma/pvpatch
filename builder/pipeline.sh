@@ -53,7 +53,7 @@
 #   GIT_URL         repository to build from (default the public GitHub one)
 #   GIT_REF         branch or tag (default main)
 #   REPO_REMOTE     rsync target of the published repository, e.g.
-#                   hvpatch@mirror.mirror.svc:   (rrsync on the mirror)
+#                   pvpatch@mirror.mirror.svc:   (rrsync on the mirror)
 #   SSH_DIR         id_ed25519 + known_hosts for REPO_REMOTE (default /ssh)
 #   SSH_PORT        port of REPO_REMOTE (default 22)
 #   KEEP_TREES      kernel trees kept as build cache (default: kernels
@@ -78,7 +78,7 @@
 #   RENEW_DAYS, VALID_DAYS, REVOCATIONS_REISSUE_DAYS   as in rings.sh
 #                   (RING_MAINTENANCE=0 also stops the revocation list
 #                   re-issue; agents then stop loading after 14 days)
-#   STATUS_PAGE     1 (default): write index.html (hvpatch-tool status-page)
+#   STATUS_PAGE     1 (default): write index.html (pvpatch-tool status-page)
 #                   after every ring maintenance; STATUS_TITLE and
 #                   STATUS_PROJECT_URL set its title and project link
 #   APT_KEY         armored OpenPGP secret key of the APT archive: when set,
@@ -97,7 +97,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/lib.sh"
 STAGE=${1:?usage: pipeline.sh <stage>}
 WORK=${WORK:-/work}
-RUN=$WORK/run; SRC=$WORK/hvpatch; PUB=$WORK/published; STATE=$WORK/state
+RUN=$WORK/run; SRC=$WORK/pvpatch; PUB=$WORK/published; STATE=$WORK/state
 TRUST=${TRUST:-/trusted}
 
 rsync_remote() {
@@ -163,7 +163,7 @@ if [ "$STAGE" = prepare ]; then
     "${G[@]}" -C "$SRC" -c advice.detachedHead=false checkout -q --force FETCH_HEAD
     "${G[@]}" -C "$SRC" clean -fdxq
   else
-    "${G[@]}" clone -q --branch "${GIT_REF:-main}" "${GIT_URL:-https://github.com/prepaid-host/hvpatch.git}" "$SRC"
+    "${G[@]}" clone -q --branch "${GIT_REF:-main}" "${GIT_URL:-https://github.com/jwklijnsma/pvpatch.git}" "$SRC"
   fi
   log "repository at $(git -C "$SRC" rev-parse --short HEAD)"
   mkdir -p "$PUB"
@@ -260,8 +260,8 @@ apt_repo() {
 # fatal: the page is a convenience, the manifests are what nodes use.
 status_page() {
   [ "${STATUS_PAGE:-1}" = 1 ] || return 0
-  if hvpatch-tool status-page --repo "$PUB" --title "${STATUS_TITLE:-hvpatch project builds}" \
-      --project-url "${STATUS_PROJECT_URL:-https://github.com/prepaid-host/hvpatch}" --out "$PUB/index.html.tmp" >/dev/null; then
+  if pvpatch-tool status-page --repo "$PUB" --title "${STATUS_TITLE:-pvpatch project builds}" \
+      --project-url "${STATUS_PROJECT_URL:-https://github.com/jwklijnsma/pvpatch}" --out "$PUB/index.html.tmp" >/dev/null; then
     mv "$PUB/index.html.tmp" "$PUB/index.html"
   else
     rm -f "$PUB/index.html.tmp"; log "status page not written"
@@ -363,9 +363,9 @@ case "$STAGE" in
     mkdir -p "$W/src" "$W/out" "$W/cache"
     # A pull request may still carry the review placeholder (see lint).
     if [ -n "$PR_NUM" ]; then
-      export HVPATCH_ALLOW_PENDING_REVIEW=1
-      HVPATCH_PR_ENTRIES=$(tr '\n' ' ' < "$TRUST/pr-entries" 2>/dev/null || true)
-      export HVPATCH_PR_ENTRIES
+      export PVPATCH_ALLOW_PENDING_REVIEW=1
+      PVPATCH_PR_ENTRIES=$(tr '\n' ' ' < "$TRUST/pr-entries" 2>/dev/null || true)
+      export PVPATCH_PR_ENTRIES
     fi
     # build.sh exits 0 without a module when nothing applies to this kernel.
     ( cd "$SRC" && CATALOG="$SRC/catalog" AUTO_LOCK=1 "$HERE/build.sh" "$KVER" "$LEVEL" "$W" ) \
@@ -398,10 +398,10 @@ case "$STAGE" in
       # certificate, gone with the container.
       K=$(mktemp -d)
       openssl req -new -x509 -nodes -batch -utf8 -sha256 -days 1 -newkey rsa:2048 \
-        -subj "/CN=hvpatch pull request test build (untrusted)" \
+        -subj "/CN=pvpatch pull request test build (untrusted)" \
         -keyout "$K/key.pem" -outform DER -out "$K/cert.der" 2>/dev/null
       export MODULE_KEY=$K/key.pem MODULE_CERT=$K/cert.der
-      export HVPATCH_TEST_BUILD=1
+      export PVPATCH_TEST_BUILD=1
     fi
     run_stage "$HERE/sign-module.sh" "$KVER" "$LEVEL" "$W"
     ;;

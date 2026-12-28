@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Revoke a published module: nodes stop loading it, and nodes that run it
 # put the highest cached level below it back (or unload it) on their next
-# `hvpatch apply` (the timer).
+# `pvpatch apply` (the timer).
 #
 # usage: revoke.sh <repo-root> <kver> <level> <reason>
 #
 # Updates <repo>/v1/revoked.json (sequence + 1) and signs it with
-# MANIFEST_KEY (hvpatch-tool key) or MINISIGN_KEY (minisign). Then publish a
+# MANIFEST_KEY (pvpatch-tool key) or MINISIGN_KEY (minisign). Then publish a
 # fixed level, or point the rings at a level that is not revoked.
 #
 # With the unattended pipeline (docs/pipeline.md) this is only safe once the
@@ -19,8 +19,8 @@
 #                          and commit it (pull request).
 source "$(dirname "$0")/lib.sh"
 REPO=${1:?usage: revoke.sh <repo-root> <kver> <level> <reason>}; KVER=${2:?kver}; LEVEL=${3:?level}; REASON=${4:?reason}
-require hvpatch-tool
-NAME=$(hvpatch-tool module-name --kernel "$KVER" --level "$LEVEL")
+require pvpatch-tool
+NAME=$(pvpatch-tool module-name --kernel "$KVER" --level "$LEVEL")
 KO="$REPO/v1/$KVER/$NAME.ko"
 regular "$KO"
 LIST="$REPO/v1/revoked.json"
@@ -30,13 +30,13 @@ trap 'rm -rf "$TMP"' EXIT
 # Keep entries that exist only in the checkout; without a mirror list, start from them.
 if [ -n "${RINGS_REVOKED:-}" ] && [ -f "$RINGS_REVOKED" ]; then
   if [ -f "$TMP/revoked.json" ]; then
-    hvpatch-tool merge-revocations --list "$TMP/revoked.json" --from "$RINGS_REVOKED" >/dev/null
+    pvpatch-tool merge-revocations --list "$TMP/revoked.json" --from "$RINGS_REVOKED" >/dev/null
   else
-    hvpatch-tool check-revocations --list "$RINGS_REVOKED" >/dev/null
+    pvpatch-tool check-revocations --list "$RINGS_REVOKED" >/dev/null
     cp "$RINGS_REVOKED" "$TMP/revoked.json"
   fi
 fi
-hvpatch-tool revoke --list "$TMP/revoked.json" --module "$KO" --kernel "$KVER" --level "$LEVEL" --reason "$REASON"
+pvpatch-tool revoke --list "$TMP/revoked.json" --module "$KO" --kernel "$KVER" --level "$LEVEL" --reason "$REASON"
 publish_revocations "$TMP/revoked.json" "$LIST"
 SEQ=$REVOCATIONS_SEQUENCE
 log "revoked $KVER level $LEVEL (list sequence $SEQ)"

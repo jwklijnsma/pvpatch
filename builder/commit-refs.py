@@ -1,4 +1,4 @@
-"""Filter `git log --format='%x00%H%n%B'` (stdin) to what `hvpatch-tool
+"""Filter `git log --format='%x00%H%n%B'` (stdin) to what `pvpatch-tool
 cve-scan --contained` reads: the header line of each commit (NUL + hash) and
 the lines that name a commit. Every marker the parser looks for contains
 "commit", so the result is the same; a full kernel history shrinks from

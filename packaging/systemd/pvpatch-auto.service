@@ -1,0 +1,18 @@
+[Unit]
+Description=Apply new kernel livepatch levels (pvpatch)
+Documentation=https://github.com/jwklijnsma/pvpatch
+Wants=network-online.target
+After=network-online.target pvpatch-boot.service
+ConditionPathIsDirectory=/sys/kernel/livepatch
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/pvpatch --quiet apply --timer
+TimeoutStartSec=30min
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+# /etc is read-only above, except the cluster-wide lock in pmxcfs ("-": the
+# path only exists on Proxmox VE nodes).
+ReadWritePaths=-/etc/pve/priv/lock

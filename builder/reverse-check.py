@@ -4,7 +4,7 @@ by test-applying them.
 usage: python3 -I reverse-check.py --scan <kver>.json --tree <tree>
            --cache <dir> [--no-fetch] [--max-fetch N]
 
-For every commit in the findings' mainline_fix (hvpatch-tool cve-scan
+For every commit in the findings' mainline_fix (pvpatch-tool cve-scan
 --json), the patch is fetched from git.kernel.org (mainline, else stable)
 into <cache>/<sha>.patch, once, and checked with `git apply --check`, as
 the catalog resolver does: a patch that does not apply forwards but
@@ -42,7 +42,7 @@ def fetch(sha, cache, allow):
         return None
     for url in SOURCES:
         # git.kernel.org refuses the default Python user agent.
-        req = urllib.request.Request(url % sha, headers={"User-Agent": "hvpatch-cve-watch"})
+        req = urllib.request.Request(url % sha, headers={"User-Agent": "pvpatch-cve-watch"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read(LIMIT + 1)

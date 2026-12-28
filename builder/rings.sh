@@ -65,14 +65,14 @@
 # An empty holds-file or trusted-revocations argument means none; a
 # non-empty one must exist.
 #
-# MANIFEST_KEY (hvpatch-tool key) or MINISIGN_KEY (minisign) signs.
+# MANIFEST_KEY (pvpatch-tool key) or MINISIGN_KEY (minisign) signs.
 # PROMOTE=0 only renews. Exits 1 if anything looked wrong or could not be
 # changed (after doing everything else that is safe).
 source "$(dirname "$0")/lib.sh"
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=${1:?usage: rings.sh <repo-root> <manifest-pubkey> <state-dir> [holds-file] [trusted-revocations]}
 PUB=${2:?pubkey}; STATE=${3:?state dir}; HOLDS=${4:-}; TRUSTED=${5:-}
-require hvpatch-tool python3 date
+require pvpatch-tool python3 date
 EARLY_DAYS=${PROMOTE_EARLY_DAYS:-3}; STABLE_DAYS=${PROMOTE_STABLE_DAYS:-7}
 FAST_HOURS=${PROMOTE_FAST_HOURS:-24}
 RENEW_DAYS=${RENEW_DAYS:-10}; VALID_DAYS=${VALID_DAYS:-30}
@@ -116,12 +116,12 @@ store_known() { cp "$1" "$KNOWN.tmp" && mv "$KNOWN.tmp" "$KNOWN" || die "cannot 
 merge_known() {
   ADDED_KNOWN=0; ADDED_TRUSTED=0
   if [ -f "$KNOWN" ]; then
-    ADDED_KNOWN=$(hvpatch-tool merge-revocations --list "$1" --from "$KNOWN") \
+    ADDED_KNOWN=$(pvpatch-tool merge-revocations --list "$1" --from "$KNOWN") \
       || die "merging revocation lists failed; not promoting or renewing anything"
     [[ "$ADDED_KNOWN" =~ ^[0-9]{1,9}$ ]] || die "merging revocation lists: bad count"
   fi
   if [ -n "$TRUSTED" ]; then
-    ADDED_TRUSTED=$(hvpatch-tool merge-revocations --list "$1" --from "$TRUSTED") \
+    ADDED_TRUSTED=$(pvpatch-tool merge-revocations --list "$1" --from "$TRUSTED") \
       || die "merging revocation lists failed; not promoting or renewing anything"
     [[ "$ADDED_TRUSTED" =~ ^[0-9]{1,9}$ ]] || die "merging revocation lists: bad count"
   fi
@@ -134,7 +134,7 @@ SEQ_SEEN=$(cat "$SEQ_FILE" 2>/dev/null || echo 0)
 [[ "$SEQ_SEEN" =~ ^[0-9]{1,12}$ ]] || SEQ_SEEN=0
 LIST=$REPO/v1/revoked.json
 if [ -f "$LIST" ]; then
-  hvpatch-tool verify --pubkey "$PUB" "$LIST" >/dev/null || die "v1/revoked.json does not verify; not promoting or renewing anything"
+  pvpatch-tool verify --pubkey "$PUB" "$LIST" >/dev/null || die "v1/revoked.json does not verify; not promoting or renewing anything"
   SEQ=$(field "$LIST" sequence)
   [[ "$SEQ" =~ ^[0-9]{1,12}$ ]] || die "v1/revoked.json: bad sequence"
   [ "$SEQ" -ge "$SEQ_SEEN" ] || die "v1/revoked.json went back from sequence $SEQ_SEEN to $SEQ; not promoting or renewing anything"
@@ -151,7 +151,7 @@ if [ -f "$LIST" ]; then
   fi
   [ "$ADDED_TRUSTED" -eq 0 ] || log "publishing $ADDED_TRUSTED revocation(s) from rings/revoked.json"
   if [ $(( ADDED_KNOWN + ADDED_TRUSTED )) -gt 0 ] || [ $(( NOW - ISSUED )) -ge $(( REISSUE_DAYS * 86400 )) ]; then
-    if hvpatch-tool reissue-revocations --list "$TMP/revoked.json" >/dev/null \
+    if pvpatch-tool reissue-revocations --list "$TMP/revoked.json" >/dev/null \
       && publish_revocations "$TMP/revoked.json" "$LIST" \
       && store_known "$TMP/revoked.json"; then
       # Not recorded in SEQ_FILE: only what the mirror serves counts, or a
@@ -167,7 +167,7 @@ elif [ -n "$TRUSTED" ]; then
   # Nothing on the mirror yet: publish the reviewed list.
   cp "$TRUSTED" "$TMP/revoked.json"
   merge_known "$TMP/revoked.json"
-  if hvpatch-tool reissue-revocations --list "$TMP/revoked.json" >/dev/null \
+  if pvpatch-tool reissue-revocations --list "$TMP/revoked.json" >/dev/null \
     && publish_revocations "$TMP/revoked.json" "$LIST" \
     && store_known "$TMP/revoked.json"; then
     log "published v1/revoked.json from the trusted copy (sequence $REVOCATIONS_SEQUENCE)"
@@ -203,7 +203,7 @@ check() {
   LEVEL=0; SHA=""
   m="$REPO/v1/$kver/$ring/manifest.json"
   [ -f "$m" ] || return 0
-  if ! hvpatch-tool verify --pubkey "$PUB" "$m" >/dev/null; then
+  if ! pvpatch-tool verify --pubkey "$PUB" "$m" >/dev/null; then
     log "$kver $ring: the manifest does not verify with $PUB; leaving it alone"; BAD=1; return 0
   fi
   if [ "$(field "$m" kernel)" != "$kver" ] || [ "$(field "$m" ring)" != "$ring" ]; then
@@ -300,7 +300,7 @@ renew() {
     log "$kver $ring: level $LEVEL expired; it is not renewed (publish a fresh level)"; BAD=1; return 0
   fi
   if revoked "$kver" "$LEVEL" "$SHA"; then log "$kver level $LEVEL is revoked; letting its $ring manifest expire"; return 0; fi
-  if hvpatch-tool renew --manifest "$m" --valid-days "$VALID_DAYS" --out "$TMP/manifest.json" \
+  if pvpatch-tool renew --manifest "$m" --valid-days "$VALID_DAYS" --out "$TMP/manifest.json" \
     && publish_ring "$REPO" "$kver" "$ring" "$TMP/manifest.json" "$LEVEL" "kernel:$kver level:$LEVEL ring:$ring renewed"; then
     RENEWED=$(( RENEWED + 1 ))
   else

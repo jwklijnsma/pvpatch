@@ -8,7 +8,7 @@ fast but is optional.
 ## 1. Builder image (once per toolchain)
 
 ```bash
-make builder-image          # builds hvpatch-tool and the container image
+make builder-image          # builds pvpatch-tool and the container image
 ```
 
 This needs the musl target in your Rust toolchain; the Makefile adds it with
@@ -17,9 +17,9 @@ tool is pure Rust, so no musl C toolchain is needed. A locally built tool
 differs bit by bit from the release binary (different rustc); use the
 attested release binary if you want to match the project's builds.
 
-Without a Rust toolchain, download `hvpatch-tool-x86_64-linux-musl` from the
-release page to `builder/hvpatch-tool`, make it executable and run
-`podman build -t hvpatch-builder builder/`.
+Without a Rust toolchain, download `pvpatch-tool-x86_64-linux-musl` from the
+release page to `builder/pvpatch-tool`, make it executable and run
+`podman build -t pvpatch-builder builder/`.
 
 The image pins the base image by digest, Debian main and security by
 snapshot, and trixie-backports by a separate snapshot. The toolchain must
@@ -35,17 +35,17 @@ default. `run.sh` mounts the key directory read-only into the signing
 container only.
 
 ```bash
-mkdir -p ~/hvpatch-keys && cd ~/hvpatch-keys
+mkdir -p ~/pvpatch-keys && cd ~/pvpatch-keys
 
 # Module signing certificate (X.509), like for DKMS modules.
 openssl req -new -x509 -newkey rsa:4096 -sha512 -days 3650 -nodes \
-  -subj "/CN=hvpatch module signing/" \
+  -subj "/CN=pvpatch module signing/" \
   -keyout module.priv -outform DER -out module-cert.der
 
 # Manifest signing key (minisign-compatible): create it on the signing
 # host, not on the build host (`minisign -G` works too; the agent accepts
 # both). Only manifest.pub goes to the nodes.
-hvpatch-tool keygen --secret manifest.secret --public manifest.pub
+pvpatch-tool keygen --secret manifest.secret --public manifest.pub
 ```
 
 ## 3. Review the kernel source commit (once per kernel release)
@@ -65,7 +65,7 @@ build.
 ## 4. Build, sign and test a module
 
 ```bash
-KEYS=~/hvpatch-keys builder/run.sh 7.3.5-1-pve 1
+KEYS=~/pvpatch-keys builder/run.sh 7.3.5-1-pve 1
 ```
 
 `run.sh` uses four containers, each with only what it needs:
@@ -106,7 +106,7 @@ starts. Remove trees of kernels you no longer serve.
 For level 2 and later, also test the atomic replace of the previous level:
 
 ```bash
-KEYS=~/hvpatch-keys builder/run.sh 7.3.5-1-pve 2 /srv/klp/v1/7.3.5-1-pve/klp_hvp_7_3_5_1_p1.ko
+KEYS=~/pvpatch-keys builder/run.sh 7.3.5-1-pve 2 /srv/klp/v1/7.3.5-1-pve/klp_hvp_7_3_5_1_p1.ko
 ```
 
 ## 5. Publish and promote
@@ -114,7 +114,7 @@ KEYS=~/hvpatch-keys builder/run.sh 7.3.5-1-pve 2 /srv/klp/v1/7.3.5-1-pve/klp_hvp
 On the signing host, with the manifest key:
 
 ```bash
-MANIFEST_KEY=~/hvpatch-keys/manifest.secret builder/publish.sh build/7.3.5-1-pve/out /srv/klp
+MANIFEST_KEY=~/pvpatch-keys/manifest.secret builder/publish.sh build/7.3.5-1-pve/out /srv/klp
 ```
 
 `publish.sh` puts a build into ring `canary`. It refuses unless the QEMU
@@ -126,8 +126,8 @@ is for emergencies and is recorded in the signature.
 Promote what canary serves, after the canary nodes look good:
 
 ```bash
-MANIFEST_KEY=… builder/promote.sh /srv/klp 7.3.5-1-pve early ~/hvpatch-keys/manifest.pub
-MANIFEST_KEY=… builder/promote.sh /srv/klp 7.3.5-1-pve stable ~/hvpatch-keys/manifest.pub
+MANIFEST_KEY=… builder/promote.sh /srv/klp 7.3.5-1-pve early ~/pvpatch-keys/manifest.pub
+MANIFEST_KEY=… builder/promote.sh /srv/klp 7.3.5-1-pve stable ~/pvpatch-keys/manifest.pub
 ```
 
 `promote.sh` verifies the lower ring's signed manifest and the module's
@@ -140,7 +140,7 @@ manifest fresh. A kernel that gets no new level needs its manifests renewed
 before then:
 
 ```bash
-MANIFEST_KEY=… builder/rings.sh /srv/klp ~/hvpatch-keys/manifest.pub /var/lib/hvpatch-rings rings/holds
+MANIFEST_KEY=… builder/rings.sh /srv/klp ~/pvpatch-keys/manifest.pub /var/lib/pvpatch-rings rings/holds
 ```
 
 renews every ring manifest that expires within 10 days (same level and build
@@ -163,7 +163,7 @@ storage.
 ### Status page
 
 ```bash
-hvpatch-tool status-page --repo /srv/klp --title "Example livepatches" --out /srv/klp/index.html
+pvpatch-tool status-page --repo /srv/klp --title "Example livepatches" --out /srv/klp/index.html
 ```
 
 writes a static overview from the signed manifests: what each ring serves
@@ -186,13 +186,13 @@ GPL requires when you distribute modules beyond your own machines.
 ## 6. Nodes
 
 ```bash
-apt install ./hvpatch_amd64.deb
-hvpatch setup --repository https://klp.example.org --key manifest.pub --ring canary
-install -m 0644 ~/hvpatch-keys/module-cert.der /etc/hvpatch/module-cert.der
-hvpatch apply
+apt install ./pvpatch_amd64.deb
+pvpatch setup --repository https://klp.example.org --key manifest.pub --ring canary
+install -m 0644 ~/pvpatch-keys/module-cert.der /etc/pvpatch/module-cert.der
+pvpatch apply
 ```
 
-With Secure Boot, enroll the module certificate once (`hvpatch mok enroll`,
+With Secure Boot, enroll the module certificate once (`pvpatch mok enroll`,
 confirm at the console on the next boot). `mok enroll` asks for a one-time
 password on a terminal (mokutil reads it from the TTY, not from a pipe); for
 automation run it under `expect` or call `mokutil --import` yourself. Without Secure Boot the kernel
@@ -208,7 +208,7 @@ UEFI db instead; see docs/key-management.md, "UEFI db instead of MOK".
 If a level misbehaves in the field, revoke it:
 
 ```bash
-MANIFEST_KEY=~/hvpatch-keys/manifest.secret \
+MANIFEST_KEY=~/pvpatch-keys/manifest.secret \
   builder/revoke.sh /srv/klp 7.3.5-1-pve 2 "regression: soft lockups under heavy vhost load"
 ```
 
@@ -221,7 +221,7 @@ then the entry is lost. So let `revoke.sh` write that file, and commit it
 (pull request):
 
 ```bash
-RINGS_REVOKED=~/hvpatch/rings/revoked.json MANIFEST_KEY=... builder/revoke.sh ...
+RINGS_REVOKED=~/pvpatch/rings/revoked.json MANIFEST_KEY=... builder/revoke.sh ...
 ```
 
 The list's sequence number only goes up, so an attacker who can only replay
@@ -242,8 +242,8 @@ and it adds back every entry in `rings/revoked.json` and in
    ```bash
    cp /srv/klp/v1/revoked.json /tmp/revoked.json
    python3 -c 'import json; f="/tmp/revoked.json"; d=json.load(open(f)); d["revoked"]=[r for r in d["revoked"] if not (r["kernel"]=="7.3.5-1-pve" and r["level"]==2)]; json.dump(d,open(f,"w"))'
-   hvpatch-tool reissue-revocations --list /tmp/revoked.json
-   ( source builder/lib.sh; MANIFEST_KEY=~/hvpatch-keys/manifest.secret \
+   pvpatch-tool reissue-revocations --list /tmp/revoked.json
+   ( source builder/lib.sh; MANIFEST_KEY=~/pvpatch-keys/manifest.secret \
        publish_revocations /tmp/revoked.json /srv/klp/v1/revoked.json )
    ```
 3. Commit `rings/revoked.json` without the entry (pull request).
@@ -278,5 +278,5 @@ that kernel before it makes the new level.
 
 The agent only knows its ring. The fleet order comes from your configuration
 management: canary node first, then one node per cluster, then the rest,
-each with a waiting time. Stop at the first `hvpatch apply` exit code other
+each with a waiting time. Stop at the first `pvpatch apply` exit code other
 than 0. Never patch all nodes of a cluster at once.

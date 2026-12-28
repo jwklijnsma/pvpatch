@@ -2,10 +2,10 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for security problems in hvpatch itself
+Please do not open a public issue for security problems in pvpatch itself
 (agent, build tooling, published modules or signing). Use GitHub's private
 vulnerability reporting for this repository:
-[report a vulnerability](https://github.com/prepaid-host/hvpatch/security/advisories/new)
+[report a vulnerability](https://github.com/jwklijnsma/pvpatch/security/advisories/new)
 ("Security" tab → "Report a vulnerability").
 
 What happens next:
@@ -40,12 +40,12 @@ Proxmox. This project only packages public fixes.
 
 - **Manifest key** (Ed25519, minisign format): signs `manifest.json`, which
   binds kernel release, vmlinux build-id, level, ring, module hash and
-  expiry. The agent trusts every `*.pub` in `/etc/hvpatch/trusted.d/`.
+  expiry. The agent trusts every `*.pub` in `/etc/pvpatch/trusted.d/`.
   Rotation: ship the new key, sign with it, remove the old one later.
 - **Module key** (X.509): signs the `.ko` with `sign-file` from Debian's
   `linux-kbuild` package, in a container without the kernel tree. The kernel
   checks it when the module loads. Under Secure Boot the certificate must be
-  enrolled as MOK (`hvpatch mok enroll`, then confirm on the console). A MOK
+  enrolled as MOK (`pvpatch mok enroll`, then confirm on the console). A MOK
   can only be removed with a reboot.
 
 The signing keys never live as plain CI secrets. In `builder/run.sh` the

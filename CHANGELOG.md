@@ -8,6 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Renamed from hvpatch to pvpatch.** This repository is based on
+  [prepaid-host/hvpatch](https://github.com/prepaid-host/hvpatch); entries
+  below for 0.5.0 and earlier describe hvpatch releases and keep that name.
+  Commands, package, units, `/etc/pvpatch`, `/var/lib/pvpatch`, `PVPATCH_*`
+  variables and `pvpatch_*` metrics follow the new name. Update dashboards,
+  alerts, hooks and Ansible variables that use the old one.
+- The `pvpatch` package replaces `hvpatch` (and `pve-klp`) and copies its
+  configuration, keys and state once. Module names keep the `klp_hvp_`
+  prefix, so livepatches published by hvpatch keep working, and signing
+  keys made with `hvpatch-tool keygen` still load.
+
 - CVE watcher: a draft pull request only for P0 and for CVEs reachable from
   a guest, and none but P0 while 10 drafts are open (`MAX_OPEN`). Every CVE
   not in the catalog is listed in one issue that each run keeps current.

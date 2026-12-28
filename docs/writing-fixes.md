@@ -91,7 +91,7 @@ Every level replaces the previous one atomically. If level 3 set up a
 shadow variable and level 4 does not know it, level 4's code ignores it,
 and nobody frees it. The kernel can check this (`struct klp_state`), but
 `klp-build` does not declare states in the module yet (`init.c`: "TODO
-patch->states"). So hvpatch does it from the manifests:
+patch->states"). So pvpatch does it from the manifests:
 
 ```yaml
 # catalog/CVE-…/meta.yaml

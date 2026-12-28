@@ -1,5 +1,5 @@
 name: Test report
-description: You ran hvpatch on a test host or cluster. Tell us how it went, good or bad.
+description: You ran pvpatch on a test host or cluster. Tell us how it went, good or bad.
 labels: [test-report]
 body:
   - type: markdown
@@ -21,8 +21,8 @@ body:
   - type: input
     id: kernel
     attributes:
-      label: Kernel (`uname -r`), Proxmox VE version (`pveversion`) and hvpatch version
-      placeholder: 7.0.14-30-pve, pve-manager/9.2.x, hvpatch 0.3.0
+      label: Kernel (`uname -r`), Proxmox VE version (`pveversion`) and pvpatch version
+      placeholder: 7.0.14-30-pve, pve-manager/9.2.x, pvpatch 0.3.0
     validations:
       required: true
   - type: input
@@ -43,8 +43,8 @@ body:
     attributes:
       label: What did you test?
       options:
-        - label: "`hvpatch apply` with running guests"
-        - label: "`hvpatch revert` and apply again"
+        - label: "`pvpatch apply` with running guests"
+        - label: "`pvpatch revert` and apply again"
         - label: Reboot into the same kernel (boot unit reloads the level)
         - label: Upgrade to a new level (atomic replace)
         - label: Own build pipeline (`builder/run.sh`)
@@ -52,7 +52,7 @@ body:
   - type: textarea
     id: output
     attributes:
-      label: Output of `hvpatch status --json` and relevant kernel log lines
+      label: Output of `pvpatch status --json` and relevant kernel log lines
       description: "`journalctl -k | grep -iE 'livepatch|klp'`"
       render: text
   - type: textarea

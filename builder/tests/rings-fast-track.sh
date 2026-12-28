@@ -2,7 +2,7 @@
 # Scenarios for the fast track in builder/rings.sh: a level whose fixes
 # already run in stable on another kernel of the same series goes to stable
 # after PROMOTE_FAST_HOURS in canary; anything else waits as before. Needs
-# hvpatch-tool on PATH, python3 and GNU date; temporary directories only, no
+# pvpatch-tool on PATH, python3 and GNU date; temporary directories only, no
 # network. Exits non-zero if a check fails.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -10,7 +10,7 @@ RINGS=$HERE/../rings.sh
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 cd "$T" || exit 1
-hvpatch-tool keygen --secret k.sec --public k.pub >/dev/null || exit 1
+pvpatch-tool keygen --secret k.sec --public k.pub >/dev/null || exit 1
 export MANIFEST_KEY=$T/k.sec
 NOW=$(date -u +%s)
 FAIL=0
@@ -18,7 +18,7 @@ FAIL=0
 # level <repo> <kver> <ring> <level> <fixes-json>: a signed manifest and its module
 level() {
   local repo=$1 kver=$2 ring=$3 lvl=$4 fixes=$5 name sha
-  name=$(hvpatch-tool module-name --kernel "$kver" --level "$lvl") || exit 1
+  name=$(pvpatch-tool module-name --kernel "$kver" --level "$lvl") || exit 1
   mkdir -p "$repo/v1/$kver/$ring"
   echo "$kver $lvl" > "$repo/v1/$kver/$name.ko"
   sha=$(sha256sum "$repo/v1/$kver/$name.ko" | cut -d' ' -f1)
@@ -34,7 +34,7 @@ json.dump({
     "fixes": json.loads(fixes), "not_covered": [],
 }, open(out, "w"))
 EOF
-  hvpatch-tool sign --key k.sec "$repo/v1/$kver/$ring/manifest.json" >/dev/null || exit 1
+  pvpatch-tool sign --key k.sec "$repo/v1/$kver/$ring/manifest.json" >/dev/null || exit 1
 }
 AB='[{"id":"CVE-2026-1","functions":["vmlinux:f1"]},{"id":"CVE-2026-2","functions":["vmlinux:f2","esp4:g"]}]'
 A='[{"id":"CVE-2026-1","functions":["vmlinux:f1"]}]'
@@ -63,7 +63,7 @@ expect "same fixes after 25 h: early" "$(lvl early)" 1
 expect "same fixes after 25 h: stable" "$(lvl stable)" 1
 grep -q "fast track: 7.0.14-32-pve level 1 to stable (its fixes run in stable on 7.0.14-31-pve)" "$T/out" \
   || { echo "FAIL: fast track not logged"; sed 's/^/  | /' "$T/out"; FAIL=1; }
-hvpatch-tool verify --pubkey k.pub "$REPO/v1/7.0.14-32-pve/stable/manifest.json" >/dev/null \
+pvpatch-tool verify --pubkey k.pub "$REPO/v1/7.0.14-32-pve/stable/manifest.json" >/dev/null \
   || { echo "FAIL: promoted stable manifest does not verify"; FAIL=1; }
 
 setup subset "$A" 25; run
@@ -92,7 +92,7 @@ setup revoked "$AB" 25
 ref=$(sha256sum "$REPO"/v1/7.0.14-31-pve/*.ko | cut -d' ' -f1)
 printf '{"format":1,"sequence":1,"issued":"%s","revoked":[{"sha256":"%s","kernel":"7.0.14-31-pve","level":4,"reason":"t","revoked":"%s"}]}' \
   "$(date -u +%FT%TZ)" "$ref" "$(date -u +%FT%TZ)" > "$REPO/v1/revoked.json"
-hvpatch-tool sign --key k.sec "$REPO/v1/revoked.json" >/dev/null || exit 1
+pvpatch-tool sign --key k.sec "$REPO/v1/revoked.json" >/dev/null || exit 1
 run
 expect "revoked reference: early" "$(lvl early)" 0
 

@@ -11,7 +11,7 @@ test:
 lint:
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets --locked -- -D warnings
-	cargo run --locked -q -p hvpatch-tool -- lint --catalog catalog
+	cargo run --locked -q -p pvpatch-tool -- lint --catalog catalog
 
 # Licenses and RustSec advisories of all dependencies (needs cargo-deny).
 deny:
@@ -22,7 +22,7 @@ fmt:
 
 # Static agent binary (needs musl-tools for the TLS backend).
 static:
-	cargo build --release --locked -p hvpatch --target x86_64-unknown-linux-musl
+	cargo build --release --locked -p pvpatch --target x86_64-unknown-linux-musl
 
 # Debian package of the agent (run on Debian trixie / Proxmox VE 9).
 deb:
@@ -32,9 +32,9 @@ deb:
 ENGINE ?= podman
 builder-image:
 	command -v rustup >/dev/null && rustup target add x86_64-unknown-linux-musl || true
-	cargo build --release --locked -p hvpatch-tool --target x86_64-unknown-linux-musl
-	cp target/x86_64-unknown-linux-musl/release/hvpatch-tool builder/hvpatch-tool
-	$(ENGINE) build -t hvpatch-builder builder/
+	cargo build --release --locked -p pvpatch-tool --target x86_64-unknown-linux-musl
+	cp target/x86_64-unknown-linux-musl/release/pvpatch-tool builder/pvpatch-tool
+	$(ENGINE) build -t pvpatch-builder builder/
 
 clean:
 	cargo clean

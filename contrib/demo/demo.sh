@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Terminal demo of hvpatch on a test node with running guests, for a
+# Terminal demo of pvpatch on a test node with running guests, for a
 # recording (asciinema rec -c contrib/demo/demo.sh, or vhs).
 #
-# Needs: a node where `hvpatch apply` has something to load, and VMs
+# Needs: a node where `pvpatch apply` has something to load, and VMs
 # running (the demo shows they keep running). Never run it on production.
 set -euo pipefail
 PAUSE=${PAUSE:-2}
@@ -21,16 +21,16 @@ say "A Proxmox VE node with running VMs"
 run qm list
 run uname -r
 say "Which known CVEs affect this kernel, and is a livepatch active?"
-run hvpatch status
+run pvpatch status
 say "Load the signed livepatch: no reboot, VMs keep running"
-timed hvpatch apply
-run hvpatch status
+timed pvpatch apply
+run pvpatch status
 say "The VMs did not notice"
 run qm list
 say "Patched functions, live in the kernel"
 run find /sys/kernel/livepatch -mindepth 3 -maxdepth 3 -type d
 say "Undo is one command, also live"
-run hvpatch revert
-run hvpatch status
+run pvpatch revert
+run pvpatch status
 say "And back"
-timed hvpatch apply
+timed pvpatch apply

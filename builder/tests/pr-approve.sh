@@ -34,32 +34,32 @@ st = lambda c, s, desc=None: {"context": c, "state": s,
                                "description": desc or ("passed: 1 functions, Gate A and QEMU ok" if s == "success" else "failed")}
 NB = "CVE-2026-1234 not built: patch applies in reverse: already contained in this kernel"
 expect("tested: newest per kernel counts",
-       d.tested([st("hvpatch/test-build 7.3.7-1-pve", "success"), st("hvpatch/test-build 7.3.7-1-pve", "failure")]), True)
+       d.tested([st("pvpatch/test-build 7.3.7-1-pve", "success"), st("pvpatch/test-build 7.3.7-1-pve", "failure")]), True)
 expect("tested: one kernel failed",
-       d.tested([st("hvpatch/test-build 7.3.7-1-pve", "success"), st("hvpatch/test-build 7.0.14-33-pve", "failure")]), False)
+       d.tested([st("pvpatch/test-build 7.3.7-1-pve", "success"), st("pvpatch/test-build 7.0.14-33-pve", "failure")]), False)
 expect("tested: no test build at all", d.tested([st("ci", "success")]), False)
 expect("tested: green, but the entry was never built",
-       d.tested([st("hvpatch/test-build 7.3.7-1-pve", "success", NB)]), False)
+       d.tested([st("pvpatch/test-build 7.3.7-1-pve", "success", NB)]), False)
 expect("tested: one kernel built it, one already contains it",
-       d.tested([st("hvpatch/test-build 7.3.7-1-pve", "success", NB), st("hvpatch/test-build 7.0.14-33-pve", "success")]), True)
+       d.tested([st("pvpatch/test-build 7.3.7-1-pve", "success", NB), st("pvpatch/test-build 7.0.14-33-pve", "success")]), True)
 K2 = ["7.0.14-33-pve", "7.3.7-1-pve"]
 expect("contained: every served kernel",
-       d.contained([st("hvpatch/test-build 7.0.14-33-pve", "success", NB), st("hvpatch/test-build 7.3.7-1-pve", "success", NB)],
+       d.contained([st("pvpatch/test-build 7.0.14-33-pve", "success", NB), st("pvpatch/test-build 7.3.7-1-pve", "success", NB)],
                    "CVE-2026-1234", K2), True)
 expect("contained: one served kernel not tested yet",
-       d.contained([st("hvpatch/test-build 7.0.14-33-pve", "success", NB)], "CVE-2026-1234", K2), False)
+       d.contained([st("pvpatch/test-build 7.0.14-33-pve", "success", NB)], "CVE-2026-1234", K2), False)
 expect("contained: one kernel built it",
-       d.contained([st("hvpatch/test-build 7.0.14-33-pve", "success", NB), st("hvpatch/test-build 7.3.7-1-pve", "success")],
+       d.contained([st("pvpatch/test-build 7.0.14-33-pve", "success", NB), st("pvpatch/test-build 7.3.7-1-pve", "success")],
                    "CVE-2026-1234", K2), False)
 expect("contained: backport needed is not contained",
-       d.contained([st(f"hvpatch/test-build {k}", "success", "CVE-2026-1234 not built: not covered: backport needed") for k in K2],
+       d.contained([st(f"pvpatch/test-build {k}", "success", "CVE-2026-1234 not built: not covered: backport needed") for k in K2],
                    "CVE-2026-1234", K2), False)
 expect("contained: another entry's note",
-       d.contained([st(f"hvpatch/test-build {k}", "success", NB.replace("1234", "9999")) for k in K2],
+       d.contained([st(f"pvpatch/test-build {k}", "success", NB.replace("1234", "9999")) for k in K2],
                    "CVE-2026-1234", K2), False)
 expect("contained: newest status counts",
-       d.contained([st("hvpatch/test-build 7.0.14-33-pve", "success"), st("hvpatch/test-build 7.0.14-33-pve", "success", NB),
-                    st("hvpatch/test-build 7.3.7-1-pve", "success", NB)], "CVE-2026-1234", K2), False)
+       d.contained([st("pvpatch/test-build 7.0.14-33-pve", "success"), st("pvpatch/test-build 7.0.14-33-pve", "success", NB),
+                    st("pvpatch/test-build 7.3.7-1-pve", "success", NB)], "CVE-2026-1234", K2), False)
 expect("contained: no served kernels", d.contained([], "CVE-2026-1234", []), False)
 
 META = 'id: CVE-2026-1234\nclass: livepatchable\nfunctions: ["vmlinux:f"]\nreviewed_by: ["pending-review"]\n'
@@ -69,7 +69,7 @@ class API(BaseHTTPRequestHandler):
     meta = META
     sha = "a" * 40
     events = [ev("labeled", "c-sakel")]
-    statuses = [st("hvpatch/test-build 7.3.7-1-pve", "success")]
+    statuses = [st("pvpatch/test-build 7.3.7-1-pve", "success")]
     runs = [{"status": "completed", "conclusion": "success"}]
     puts, merges, posts, patches, deletes = [], [], [], [], []
     approval_msg = "catalog: CVE-2026-1234 reviewed by c-sakel"
@@ -161,10 +161,10 @@ API.events = [ev("labeled", "c-sakel", "2026-12-12T09:00:00Z")]
 log = run()
 expect("label set before the last push: nothing", (len(API.puts), "set it again" in log), (0, True))
 API.events = [ev("labeled", "c-sakel")]
-API.statuses = [st("hvpatch/test-build 7.3.7-1-pve", "failure")]
+API.statuses = [st("pvpatch/test-build 7.3.7-1-pve", "failure")]
 log = run()
 expect("failed test build: waits", (len(API.puts), "waiting" in log), (0, True))
-API.statuses = [st("hvpatch/test-build 7.3.7-1-pve", "success")]
+API.statuses = [st("pvpatch/test-build 7.3.7-1-pve", "success")]
 log = run()
 expect("approved: reviewer written", (len(API.puts), 'reviewed_by: ["c-sakel"]' in API.meta), (1, True))
 expect("approved: not merged in the same run", len(API.merges), 0)
@@ -190,10 +190,10 @@ expect("no functions: left to a person", (len(API.puts), "left to a person" in l
 # Closing: every served kernel already contains the fix.
 API.meta, API.sha = META, "a" * 40
 API.events = [ev("labeled", "mallory")]
-API.statuses = [st("hvpatch/test-build 7.0.14-33-pve", "success", NB)]
+API.statuses = [st("pvpatch/test-build 7.0.14-33-pve", "success", NB)]
 log = run("--kernels", "7.0.14-33-pve,7.3.7-1-pve")
 expect("one served kernel untested: stays open", (len(API.patches), len(API.posts)), (0, 0))
-API.statuses.append(st("hvpatch/test-build 7.3.7-1-pve", "success", NB))
+API.statuses.append(st("pvpatch/test-build 7.3.7-1-pve", "success", NB))
 log = run("--kernels", "7.0.14-33-pve,7.3.7-1-pve,bogus")
 expect("contained everywhere: commented, closed, branch deleted",
        (len(API.posts), API.patches[-1:], API.deletes[-1:]),

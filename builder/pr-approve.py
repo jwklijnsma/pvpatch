@@ -18,7 +18,7 @@ the label:
      otherwise nothing happens
   2. catalog/<id>/meta.yaml on the head must be `livepatchable`, have a
      non-empty `functions` list and reviewed_by ["pending-review"], and
-     every `hvpatch/test-build <kernel>` status of the head must be
+     every `pvpatch/test-build <kernel>` status of the head must be
      success, at least one of them a build that contained the entry
      ("passed: ..."): the reviewer approved what was tested
   3. then the approved head is recorded in --state, and the placeholder is
@@ -147,17 +147,17 @@ def meta_state(text):
 
 
 def latest_builds(statuses):
-    """The newest hvpatch/test-build status per context (statuses come
+    """The newest pvpatch/test-build status per context (statuses come
     newest first): {context: (state, description)}."""
     latest = {}
     for s in statuses:
-        if isinstance(s, dict) and str(s.get("context", "")).startswith("hvpatch/test-build "):
+        if isinstance(s, dict) and str(s.get("context", "")).startswith("pvpatch/test-build "):
             latest.setdefault(s["context"], (s.get("state"), str(s.get("description") or "")))
     return latest
 
 
 def tested(statuses):
-    """All hvpatch/test-build statuses (latest per context) succeeded, and
+    """All pvpatch/test-build statuses (latest per context) succeeded, and
     at least one of them built and tested the entry ("passed: ..."; a green
     "<id> not built: ..." did not)."""
     latest = latest_builds(statuses)
@@ -170,7 +170,7 @@ def contained(statuses, entry, kernels):
     the entry's fix."""
     latest = latest_builds(statuses)
     for k in kernels:
-        st, d = latest.get(f"hvpatch/test-build {k}", (None, ""))
+        st, d = latest.get(f"pvpatch/test-build {k}", (None, ""))
         if st != "success" or not d.startswith(f"{entry} not built: ") or "already contain" not in d:
             return False
     return bool(kernels)

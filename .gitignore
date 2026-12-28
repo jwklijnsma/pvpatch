@@ -1,13 +1,13 @@
 /target
 *.key
 /debian/.cargo
-/debian/hvpatch/
+/debian/pvpatch/
 /debian/files
 /debian/*.debhelper*
 /debian/*.substvars
 /debian/debhelper-build-stamp
 /build/
-/builder/hvpatch-tool
+/builder/pvpatch-tool
 /keys/
 /catalog-drafts/
 __pycache__/
